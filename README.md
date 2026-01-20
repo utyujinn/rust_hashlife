@@ -12,7 +12,9 @@ Cpu implemented in the game of life.
 - やっていこう。
 
 順番
+
 - Bottompanelにて
+
 1. 世代表示
 2. 再生、停止ボタンpause
 3. シミュレーション周期の指定period

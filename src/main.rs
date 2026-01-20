@@ -1,8 +1,6 @@
 use std::env;
 use std::fs::File;
 use std::io::{self, BufReader}; //,Write};
-//use std::thread::sleep;
-//use std::time::Duration;
 
 mod app;
 mod game;

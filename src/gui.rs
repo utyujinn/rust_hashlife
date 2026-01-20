@@ -8,6 +8,7 @@ use std::io::{self, Write};
 
 impl eframe::App for MyApp {
   fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    self.frame += 1;
     egui::CentralPanel::default().show(ctx, |ui| {
       ui.heading(&self.config.title);
       ui.separator();
@@ -55,6 +56,18 @@ impl eframe::App for MyApp {
       if ui.button(">").clicked() {
         self.pause = !self.pause;
       }
+      ui.horizontal(|ui| {
+        ui.label("Period (flame)");
+        if ui
+          .add(egui::TextEdit::singleline(&mut self.period_string))
+          .changed()
+        {
+          self.period = self.period_string.parse().unwrap_or(1).clamp(1, 60);
+        }
+      });
+
+      ui.heading(format!("current step: {}", &self.step));
+      ui.heading(format!("current zoomrate: {}", &self.zoomrate));
     });
 
     /*
@@ -64,7 +77,7 @@ impl eframe::App for MyApp {
 
     let mut out = io::stdout();
 
-    if !self.pause {
+    if !self.pause && self.frame.is_multiple_of(self.period) {
       self.generation += 1;
       game::update_cells(self.height, self.width, &mut self.cell);
     }
@@ -78,7 +91,7 @@ impl eframe::App for MyApp {
     let _ = write!(out, "\x1b[{}A", self.height + 3);
     let _ = out.flush();
 
-    //sleep(Duration::from_secs(1));
+    //sleep(Duration::from_millis(self.period as u64));
     if self.generation % 100 == 0 && self.generation < 10000 {
       utils::save_cells(self.generation, self.height, self.width, &self.cell);
     }
