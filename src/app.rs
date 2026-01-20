@@ -21,6 +21,10 @@ pub struct MyApp {
   pub generation: i32,
   pub height: usize,
   pub width: usize,
+  pub pause: bool,
+  pub period: i32,
+  pub step: i32,
+  pub zoomrate: i32,
   pub cell: Vec<Vec<i32>>,
 }
 
@@ -31,6 +35,10 @@ impl MyApp {
       generation,
       height,
       width,
+      pause: true,
+      period: 1,
+      step: 1,
+      zoomrate: 100,
       cell: vec![vec![0; width]; height],
     }
   }

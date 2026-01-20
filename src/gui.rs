@@ -8,7 +8,6 @@ use std::io::{self, Write};
 
 impl eframe::App for MyApp {
   fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-    
     egui::CentralPanel::default().show(ctx, |ui| {
       ui.heading(&self.config.title);
       ui.separator();
@@ -52,7 +51,10 @@ impl eframe::App for MyApp {
     });
 
     egui::TopBottomPanel::bottom("bottom_panel").show(ctx, |ui| {
-      ui.heading(format!("current generation: {}",&self.generation));
+      ui.heading(format!("current generation: {}", &self.generation));
+      if ui.button(">").clicked() {
+        self.pause = !self.pause;
+      }
     });
 
     /*
@@ -61,8 +63,11 @@ impl eframe::App for MyApp {
     });*/
 
     let mut out = io::stdout();
-    self.generation += 1;
-    game::update_cells(self.height, self.width, &mut self.cell);
+
+    if !self.pause {
+      self.generation += 1;
+      game::update_cells(self.height, self.width, &mut self.cell);
+    }
     print::print_cells(
       &mut out,
       self.generation,

@@ -14,13 +14,12 @@ Cpu implemented in the game of life.
 順番
 - Bottompanelにて
 1. 世代表示
-2. カーソル位置の座標表示
-3. 再生、停止ボタン
-4. シミュレーション周期の指定
-5. １シミュレーションあたりのステップ数の指定
-6. ズームイン、ズームアウトボタンの作成
-7. マウス座標の表示
-8. クリックしたらそこに生物を生成
+2. 再生、停止ボタンpause
+3. シミュレーション周期の指定period
+4. １シミュレーションあたりのステップ数の指定step
+5. ズームイン、ズームアウトボタンの作成zommrate
+6. マウス座標の表示
+7. クリックしたらそこに生物を生成
 
 ## Plan
 
@@ -42,3 +41,26 @@ Cpu implemented in the game of life.
 1/24 7
 1/25 8
 残りは調整期間
+
+## オンボーディング
+
+### Before attending
+
+```cmd
+lefthook install
+```
+
+### Debian
+
+```cmd
+sudo apt-get install libxkbcommon-x11-0 xkb-data mesa-utils libegl1
+sudo apt-get install libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev
+cargo run
+```
+
+### nixos
+
+```cmd
+nix-shell
+cargo run
+```
