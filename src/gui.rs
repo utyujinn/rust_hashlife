@@ -8,27 +8,38 @@ struct Config {
 }
 
 struct MyApp {
-    config: Config,
+  config: Config,
+  counter: i32,
 }
 
 impl MyApp {
     fn new(config: Config) -> Self {
-        Self {config:config}
+        Self {config:config,counter:100}
     }
 }
 
 impl eframe::App for MyApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.heading(&self.config.title);
-            ui.separator();
+  fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    egui::CentralPanel::default().show(ctx, |ui| {
+      ui.heading(&self.config.title);
+      ui.separator();
 
-            ui.label(format!(
-                "Window size: {} x {}",
-                self.config.window_width, self.config.window_height
-            ));
-            ui.label(format!("Fullscreen: {}", self.config.fullscreen));
+      ui.label(format!(
+        "Window size: {} x {}",
+        self.config.window_width, self.config.window_height
+      ));
+        
+      ui.label(format!("Fullscreen: {}", self.config.fullscreen));
+        ui.horizontal(|ui| {
+          if ui.button("−").clicked() {
+            self.counter -= 1;
+          }
+          ui.label(self.counter.to_string());
+          if ui.button("+").clicked() {
+            self.counter += 1;
+          }
         });
+      });
     }
 }
 
