@@ -14,8 +14,8 @@ mod utils;
 const HEIGHT: usize = 40;
 const WIDTH: usize = 70;
 
-const WINDOW_HEIGHT: i32 = 720;
-const WINDOW_WIDTH: i32 = 1080;
+const WINDOW_HEIGHT: i32 = 1080;
+const WINDOW_WIDTH: i32 = 1920;
 
 fn main() -> io::Result<()> {
   let args: Vec<String> = env::args().collect();

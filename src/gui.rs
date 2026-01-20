@@ -26,14 +26,28 @@ impl eframe::App for MyApp {
           self.generation += 1;
         }
       });
-      ui.painter().rect_filled(
-        Rect {
-          min: Pos2 { x: 50.0, y: 50.0 },
-          max: Pos2 { x: 150.0, y: 150.0 },
-        }, // location
-        8.0,                             // curve
-        Color32::from_rgb(199, 21, 133), // color
-      );
+      for y in 0..self.height {
+        for x in 0..self.width {
+          ui.painter().rect_filled(
+            Rect {
+              min: Pos2 {
+                x: (x * 10) as f32,
+                y: (y * 10) as f32,
+              },
+              max: Pos2 {
+                x: (x * 10 + 10) as f32,
+                y: (y * 10 + 10) as f32,
+              },
+            },
+            0,
+            if self.cell[y][x] != 0 {
+              Color32::from_rgb(0, 0, 0)
+            } else {
+              Color32::from_rgb(255, 255, 255)
+            },
+          );
+        }
+      }
     });
 
     let mut out = io::stdout();
