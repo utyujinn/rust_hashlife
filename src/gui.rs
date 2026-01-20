@@ -1,10 +1,8 @@
 use crate::app::MyApp;
 use crate::game;
 use crate::gui::egui::*;
-use crate::print;
 use crate::utils;
 use eframe::egui;
-use std::io::{self, Write};
 
 impl eframe::App for MyApp {
   fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
@@ -78,33 +76,19 @@ impl eframe::App for MyApp {
         {
           self.pixelsize = self.pixelsize_string.parse().unwrap_or(1).clamp(1, 100);
         }
-        //let pos = egui::PointerState::press_origin(/* &PointerState */);
-        //ui.label(format!("{}{}",pos[0],pos[1]));
 
-        ui.label("Press Origin Test");
-
-        // inputデータを参照
         if ctx.input(|i| i.pointer.primary_clicked()) {
           let pos = ctx.input(|i| i.pointer.interact_pos());
-          if let Some(pos) = pos {
-            ui.label(format!("{:.1}, {:.1}", pos.x, pos.y));
-            if pos.y < (self.height * self.pixelsize) as f32
-              && (pos.x < (self.width * self.pixelsize) as f32)
-            {
-              self.cell[(pos.y / (self.pixelsize as f32)) as usize]
-                [(pos.x / (self.pixelsize as f32)) as usize] = 1;
-            }
+          if let Some(pos) = pos
+            && pos.y < (self.height * self.pixelsize) as f32
+            && (pos.x < (self.width * self.pixelsize) as f32)
+          {
+            self.cell[(pos.y / (self.pixelsize as f32)) as usize]
+              [(pos.x / (self.pixelsize as f32)) as usize] = 1;
           }
         }
       });
     });
-
-    /*
-    egui::SidePanel::right("left_panel").resizable(true).default_width(200.00).show(ctx, |ui| {
-        ui.heading(&self.config.title);
-    });*/
-
-    let mut out = io::stdout();
 
     if !self.pause && self.frame.is_multiple_of(self.period) {
       for _ in 0..self.step {
@@ -112,17 +96,7 @@ impl eframe::App for MyApp {
         game::update_cells(self.height, self.width, &mut self.cell);
       }
     }
-    print::print_cells(
-      &mut out,
-      self.generation,
-      self.height,
-      self.width,
-      &self.cell,
-    );
-    let _ = write!(out, "\x1b[{}A", self.height + 3);
-    let _ = out.flush();
 
-    //sleep(Duration::from_millis(self.period as u64));
     if self.generation % 100 == 0 && self.generation < 10000 {
       utils::save_cells(self.generation, self.height, self.width, &self.cell);
     }

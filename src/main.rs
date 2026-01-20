@@ -1,12 +1,11 @@
 use std::env;
 use std::fs::File;
-use std::io::{self, BufReader}; //,Write};
+use std::io::{self, BufReader};
 
 mod app;
 mod game;
 mod gui;
 mod initialize;
-mod print;
 mod utils;
 
 const HEIGHT: usize = 80;
