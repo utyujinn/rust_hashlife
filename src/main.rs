@@ -9,8 +9,8 @@ mod initialize;
 mod print;
 mod utils;
 
-const HEIGHT: usize = 40;
-const WIDTH: usize = 70;
+const HEIGHT: usize = 80;
+const WIDTH: usize = 120;
 
 const WINDOW_HEIGHT: i32 = 1080;
 const WINDOW_WIDTH: i32 = 1920;

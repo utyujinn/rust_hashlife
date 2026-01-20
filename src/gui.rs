@@ -78,6 +78,24 @@ impl eframe::App for MyApp {
         {
           self.pixelsize = self.pixelsize_string.parse().unwrap_or(1).clamp(1, 100);
         }
+        //let pos = egui::PointerState::press_origin(/* &PointerState */);
+        //ui.label(format!("{}{}",pos[0],pos[1]));
+
+        ui.label("Press Origin Test");
+
+        // inputデータを参照
+        if ctx.input(|i| i.pointer.primary_clicked()) {
+          let pos = ctx.input(|i| i.pointer.interact_pos());
+          if let Some(pos) = pos {
+            ui.label(format!("{:.1}, {:.1}", pos.x, pos.y));
+            if pos.y < (self.height * self.pixelsize) as f32
+              && (pos.x < (self.width * self.pixelsize) as f32)
+            {
+              self.cell[(pos.y / (self.pixelsize as f32)) as usize]
+                [(pos.x / (self.pixelsize as f32)) as usize] = 1;
+            }
+          }
+        }
       });
     });
 
