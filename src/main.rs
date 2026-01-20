@@ -14,8 +14,8 @@ mod app;
 const HEIGHT: usize=40;
 const WIDTH: usize=70;
 
-const WINDOW_HEIGHT: u32=720;
-const WINDOW_WIDTH: u32=1080;
+const WINDOW_HEIGHT: i32=720;
+const WINDOW_WIDTH: i32=1080;
 
 fn main()->io::Result<()>{
 	let args: Vec<String> = env::args().collect();
@@ -31,7 +31,7 @@ fn main()->io::Result<()>{
 		None
 	};
 
-	let generation: u32 = 0;
+	let generation: i32 = 0;
 
 	let title = "gol_cpu";
 	let fullscreen=true;

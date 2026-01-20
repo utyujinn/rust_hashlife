@@ -15,7 +15,7 @@ pub fn init_cells(
 	}
 
 	if fp.is_none(){
-    for _ in 0..(((myapp.height*myapp.width) as f32 / 5.0) as u32){
+    for _ in 0..(((myapp.height*myapp.width) as f32 / 5.0) as i32){
       myapp.cell[rand::rng().random_range(0..myapp.height)][rand::rng().random_range(0..myapp.width)] = 1;
     }
 		return;

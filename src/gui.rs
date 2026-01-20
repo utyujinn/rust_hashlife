@@ -1,5 +1,9 @@
 use eframe::egui;
+use std::io::{self,Write};
 use crate::app::MyApp;
+use crate::utils;
+use crate::game;
+use crate::print;
 
 impl eframe::App for MyApp {
   fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
@@ -11,20 +15,30 @@ impl eframe::App for MyApp {
         "Window size: {} x {}",
         self.config.window_width, self.config.window_height
       ));
-
-      let mut counter=1;
-        
       ui.label(format!("Fullscreen: {}", self.config.fullscreen));
         ui.horizontal(|ui| {
           if ui.button("−").clicked() {
-            counter -= 1;
+            self.generation -= 1;
           }
-          ui.label(counter.to_string());
+          ui.label(self.generation.to_string());
           if ui.button("+").clicked() {
-            counter += 1;
+            self.generation += 1;
           }
         });
       });
+      let mut out = io::stdout();
+      self.generation+=1;
+      game::update_cells(self.height, self.width, &mut self.cell);
+      print::print_cells(&mut out, self.generation, self.height, self.width, &self.cell);
+	  write!(out, "\x1b[{}A", self.height + 3);
+	  out.flush();
+	  
+	  //sleep(Duration::from_secs(1));
+	  if self.generation%100==0 && self.generation < 10000 {
+        utils::save_cells(self.generation, self.height, self.width, &self.cell);
+	  }
+
+      ctx.request_repaint();
     }
 }
 
