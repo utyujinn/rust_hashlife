@@ -8,6 +8,7 @@ use std::io::{self, Write};
 
 impl eframe::App for MyApp {
   fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    
     egui::CentralPanel::default().show(ctx, |ui| {
       ui.heading(&self.config.title);
       ui.separator();
@@ -49,6 +50,15 @@ impl eframe::App for MyApp {
         }
       }
     });
+
+    egui::TopBottomPanel::bottom("bottom_panel").show(ctx, |ui| {
+      ui.heading(format!("current generation: {}",&self.generation));
+    });
+
+    /*
+    egui::SidePanel::right("left_panel").resizable(true).default_width(200.00).show(ctx, |ui| {
+        ui.heading(&self.config.title);
+    });*/
 
     let mut out = io::stdout();
     self.generation += 1;
