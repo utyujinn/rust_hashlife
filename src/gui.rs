@@ -52,22 +52,26 @@ impl eframe::App for MyApp {
     });
 
     egui::TopBottomPanel::bottom("bottom_panel").show(ctx, |ui| {
-      ui.heading(format!("current generation: {}", &self.generation));
-      if ui.button(">").clicked() {
-        self.pause = !self.pause;
-      }
       ui.horizontal(|ui| {
-        ui.label("Period (flame)");
+        ui.heading(format!("current generation: {}", &self.generation));
+        if ui.button(">").clicked() {
+          self.pause = !self.pause;
+        }
+        ui.label("Period (1 to 60)");
         if ui
-          .add(egui::TextEdit::singleline(&mut self.period_string))
+          .add(egui::TextEdit::singleline(&mut self.period_string).desired_width(50.0))
           .changed()
         {
           self.period = self.period_string.parse().unwrap_or(1).clamp(1, 60);
         }
+        ui.label("step (1 to 1000)");
+        if ui
+          .add(egui::TextEdit::singleline(&mut self.step_string).desired_width(50.0))
+          .changed()
+        {
+          self.step = self.step_string.parse().unwrap_or(1).clamp(1, 1000);
+        }
       });
-
-      ui.heading(format!("current step: {}", &self.step));
-      ui.heading(format!("current zoomrate: {}", &self.zoomrate));
     });
 
     /*
@@ -78,8 +82,10 @@ impl eframe::App for MyApp {
     let mut out = io::stdout();
 
     if !self.pause && self.frame.is_multiple_of(self.period) {
-      self.generation += 1;
-      game::update_cells(self.height, self.width, &mut self.cell);
+      for _ in 0..self.step {
+        self.generation += 1;
+        game::update_cells(self.height, self.width, &mut self.cell);
+      }
     }
     print::print_cells(
       &mut out,

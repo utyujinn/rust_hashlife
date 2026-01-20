@@ -26,7 +26,9 @@ pub struct MyApp {
   pub period: u32,
   pub period_string: String,
   pub step: i32,
+  pub step_string: String,
   pub zoomrate: i32,
+  pub zoomrate_string: String,
   pub cell: Vec<Vec<i32>>,
 }
 
@@ -42,7 +44,9 @@ impl MyApp {
       period: 10,
       period_string: "10".to_string(),
       step: 1,
+      step_string: "1".to_string(),
       zoomrate: 100,
+      zoomrate_string: "100".to_string(),
       cell: vec![vec![0; width]; height],
     }
   }
