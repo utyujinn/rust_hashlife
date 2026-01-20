@@ -5,7 +5,7 @@ pub fn print_cells<W: Write>(
   generation: i32,
   height: usize,
   width: usize,
-  cell: &Vec<Vec<i32>>,
+  cell: &[Vec<i32>],
 ) {
   writeln!(fp, "generation = {}", generation).unwrap();
 
@@ -15,10 +15,10 @@ pub fn print_cells<W: Write>(
   }
   writeln!(fp, "+").unwrap();
 
-  for y in 0..height {
+  for row in cell.iter().take(height) {
     write!(fp, "|").unwrap();
-    for x in 0..width {
-      if cell[y][x] != 0 {
+    for &val in row.iter().take(width) {
+      if val != 0 {
         write!(fp, "\x1b[31m#\x1b[0m").unwrap();
       } else {
         write!(fp, " ").unwrap();

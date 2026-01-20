@@ -46,8 +46,8 @@ impl eframe::App for MyApp {
       self.width,
       &self.cell,
     );
-    write!(out, "\x1b[{}A", self.height + 3);
-    out.flush();
+    let _ = write!(out, "\x1b[{}A", self.height + 3);
+    let _ = out.flush();
 
     //sleep(Duration::from_secs(1));
     if self.generation % 100 == 0 && self.generation < 10000 {
@@ -66,5 +66,5 @@ pub fn make_window(myapp: MyApp) {
   ));
   options.viewport.fullscreen = Some(myapp.config.fullscreen);
   let title = myapp.config.title.clone();
-  eframe::run_native(&title, options, Box::new(|_cc| Ok(Box::new(myapp))));
+  let _ = eframe::run_native(&title, options, Box::new(|_cc| Ok(Box::new(myapp))));
 }

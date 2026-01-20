@@ -1,10 +1,4 @@
-fn count_adjacent_cells(
-  height: usize,
-  width: usize,
-  cell: &Vec<Vec<i32>>,
-  y: isize,
-  x: isize,
-) -> i32 {
+fn count_adjacent_cells(height: usize, width: usize, cell: &[Vec<i32>], y: isize, x: isize) -> i32 {
   let mut count = 0;
 
   for dy in -1..=1 {

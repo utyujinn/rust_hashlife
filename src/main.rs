@@ -41,23 +41,7 @@ fn main() -> io::Result<()> {
 
   initialize::init_cells(&mut myapp, fp);
 
-  let _ = gui::make_window(myapp);
-  /*
-  print::print_cells(&mut out, generation, HEIGHT, WIDTH, &cell);
-  sleep(Duration::from_secs(1));
-  write!(out, "\x1b[{}A", HEIGHT + 3)?;
-  out.flush()?;
+  gui::make_window(myapp);
 
-  loop{
-      generation+= 1;
-      game::update_cells(HEIGHT, WIDTH, &mut cell);
-      print::print_cells(&mut out, generation, HEIGHT, WIDTH, &cell);
-      //sleep(Duration::from_secs(1));
-      write!(out, "\x1b[{}A", HEIGHT + 3)?;
-      out.flush()?;
-      if generation%100==0 && generation < 10000 {
-          utils::save_cells(generation, HEIGHT, WIDTH, &cell);
-      }
-  }*/
   Ok(())
 }

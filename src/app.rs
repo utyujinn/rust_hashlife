@@ -11,7 +11,7 @@ impl Config {
       title: title.to_string(),
       window_height: height,
       window_width: width,
-      fullscreen: fullscreen,
+      fullscreen,
     }
   }
 }
@@ -27,10 +27,10 @@ pub struct MyApp {
 impl MyApp {
   pub fn new(config: Config, generation: i32, height: usize, width: usize) -> Self {
     Self {
-      config: config,
-      generation: generation,
-      height: height,
-      width: width,
+      config,
+      generation,
+      height,
+      width,
       cell: vec![vec![0; width]; height],
     }
   }

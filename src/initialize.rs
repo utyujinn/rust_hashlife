@@ -24,14 +24,14 @@ pub fn init_cells(myapp: &mut app::MyApp, fp: Option<BufReader<File>>) {
 
   let reader = fp.unwrap();
 
-  for line in reader.lines().flatten() {
+  for line in reader.lines().map_while(Result::ok) {
     if let Some(rest) = line.strip_prefix("#P") {
       let nums: Vec<_> = rest.split_whitespace().collect();
-      if nums.len() == 2 {
-        if let (Ok(x), Ok(y)) = (nums[0].parse(), nums[1].parse()) {
-          px = x;
-          py = y;
-        }
+      if nums.len() == 2
+        && let (Ok(x), Ok(y)) = (nums[0].parse(), nums[1].parse())
+      {
+        px = x;
+        py = y;
       }
       continue;
     }
@@ -41,14 +41,14 @@ pub fn init_cells(myapp: &mut app::MyApp, fp: Option<BufReader<File>>) {
     }
 
     let nums: Vec<_> = line.split_whitespace().collect();
-    if nums.len() == 2 {
-      if let (Ok(x), Ok(y)) = (nums[0].parse::<isize>(), nums[1].parse::<isize>()) {
-        let xx = x + px;
-        let yy = y + py;
+    if nums.len() == 2
+      && let (Ok(x), Ok(y)) = (nums[0].parse::<isize>(), nums[1].parse::<isize>())
+    {
+      let xx = x + px;
+      let yy = y + py;
 
-        if yy >= 0 && yy < myapp.height as isize && xx >= 0 && xx < myapp.width as isize {
-          myapp.cell[yy as usize][xx as usize] = 1;
-        }
+      if yy >= 0 && yy < myapp.height as isize && xx >= 0 && xx < myapp.width as isize {
+        myapp.cell[yy as usize][xx as usize] = 1;
       }
     }
   }
