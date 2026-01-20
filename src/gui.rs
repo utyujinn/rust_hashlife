@@ -32,12 +32,12 @@ impl eframe::App for MyApp {
           ui.painter().rect_filled(
             Rect {
               min: Pos2 {
-                x: (x * 10) as f32,
-                y: (y * 10) as f32,
+                x: (x * self.pixelsize) as f32,
+                y: (y * self.pixelsize) as f32,
               },
               max: Pos2 {
-                x: (x * 10 + 10) as f32,
-                y: (y * 10 + 10) as f32,
+                x: (x * self.pixelsize + self.pixelsize) as f32,
+                y: (y * self.pixelsize + self.pixelsize) as f32,
               },
             },
             0,
@@ -70,6 +70,13 @@ impl eframe::App for MyApp {
           .changed()
         {
           self.step = self.step_string.parse().unwrap_or(1).clamp(1, 1000);
+        }
+        ui.label("pixelsize (1 to 100)");
+        if ui
+          .add(egui::TextEdit::singleline(&mut self.pixelsize_string).desired_width(50.0))
+          .changed()
+        {
+          self.pixelsize = self.pixelsize_string.parse().unwrap_or(1).clamp(1, 100);
         }
       });
     });
