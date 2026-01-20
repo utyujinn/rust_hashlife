@@ -15,12 +15,6 @@ Cpu implemented in the game of life.
 - print.rs->廃棄
 - utils.rs->とりあえずそのまま
 
-MyApp構造体の構造について
-
-- 現状:config,テスト用counterが格納去れている。
-- lifegameに必要なのは、generation,height,width,array。よって、これらをMyApp構造体に実装する。(height,widthは事実上無限として扱えると都合が良い。)
-- 複数ファイルから参照される構造体はどこのファイルに配置するのがいいだろうか。Main?いや、app.rsを作成して、そこに立てておこう。
-
 ## Plan
 
 1. eguiによるWindow生成、ピンチイン、ピンチアウト、左右上下移動、任意の位置に好きなブロックを配置

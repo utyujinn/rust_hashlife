@@ -1,9 +1,10 @@
-use eframe::egui;
-use std::io::{self,Write};
 use crate::app::MyApp;
-use crate::utils;
 use crate::game;
+use crate::gui::egui::*;
 use crate::print;
+use crate::utils;
+use eframe::egui;
+use std::io::{self, Write};
 
 impl eframe::App for MyApp {
   fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
@@ -16,43 +17,54 @@ impl eframe::App for MyApp {
         self.config.window_width, self.config.window_height
       ));
       ui.label(format!("Fullscreen: {}", self.config.fullscreen));
-        ui.horizontal(|ui| {
-          if ui.button("−").clicked() {
-            self.generation -= 1;
-          }
-          ui.label(self.generation.to_string());
-          if ui.button("+").clicked() {
-            self.generation += 1;
-          }
-        });
+      ui.horizontal(|ui| {
+        if ui.button("−").clicked() {
+          self.generation -= 1;
+        }
+        ui.label(self.generation.to_string());
+        if ui.button("+").clicked() {
+          self.generation += 1;
+        }
       });
-      let mut out = io::stdout();
-      self.generation+=1;
-      game::update_cells(self.height, self.width, &mut self.cell);
-      print::print_cells(&mut out, self.generation, self.height, self.width, &self.cell);
-	  write!(out, "\x1b[{}A", self.height + 3);
-	  out.flush();
-	  
-	  //sleep(Duration::from_secs(1));
-	  if self.generation%100==0 && self.generation < 10000 {
-        utils::save_cells(self.generation, self.height, self.width, &self.cell);
-	  }
+      ui.painter().rect_filled(
+        Rect {
+          min: Pos2 { x: 50.0, y: 50.0 },
+          max: Pos2 { x: 150.0, y: 150.0 },
+        }, // location
+        8.0,                             // curve
+        Color32::from_rgb(199, 21, 133), // color
+      );
+    });
 
-      ctx.request_repaint();
+    let mut out = io::stdout();
+    self.generation += 1;
+    game::update_cells(self.height, self.width, &mut self.cell);
+    print::print_cells(
+      &mut out,
+      self.generation,
+      self.height,
+      self.width,
+      &self.cell,
+    );
+    write!(out, "\x1b[{}A", self.height + 3);
+    out.flush();
+
+    //sleep(Duration::from_secs(1));
+    if self.generation % 100 == 0 && self.generation < 10000 {
+      utils::save_cells(self.generation, self.height, self.width, &self.cell);
     }
+
+    ctx.request_repaint();
+  }
 }
 
 pub fn make_window(myapp: MyApp) {
-    let mut options = eframe::NativeOptions::default();
-    options.viewport.inner_size = Some(egui::vec2(
-      myapp.config.window_height as f32,
-      myapp.config.window_width as f32,
-    ));
-    options.viewport.fullscreen = Some(myapp.config.fullscreen);
-    let title = myapp.config.title.clone();
-    eframe::run_native(
-        &title,
-        options,
-        Box::new(|_cc| Ok(Box::new(myapp))),
-    );
+  let mut options = eframe::NativeOptions::default();
+  options.viewport.inner_size = Some(egui::vec2(
+    myapp.config.window_height as f32,
+    myapp.config.window_width as f32,
+  ));
+  options.viewport.fullscreen = Some(myapp.config.fullscreen);
+  let title = myapp.config.title.clone();
+  eframe::run_native(&title, options, Box::new(|_cc| Ok(Box::new(myapp))));
 }

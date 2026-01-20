@@ -6,12 +6,17 @@ pub struct Config {
 }
 
 impl Config {
-	pub fn new(title: &str, height:i32,width:i32,fullscreen:bool) -> Self{
-		Self {title:title.to_string(), window_height:height,window_width:width,fullscreen:fullscreen}
-	}
+  pub fn new(title: &str, height: i32, width: i32, fullscreen: bool) -> Self {
+    Self {
+      title: title.to_string(),
+      window_height: height,
+      window_width: width,
+      fullscreen: fullscreen,
+    }
+  }
 }
 
-pub struct MyApp{
+pub struct MyApp {
   pub config: Config,
   pub generation: i32,
   pub height: usize,
@@ -20,8 +25,13 @@ pub struct MyApp{
 }
 
 impl MyApp {
-	pub fn new(config:Config, generation:i32, height:usize,width:usize) -> Self{
-    Self {config:config,generation:generation,height:height,width:width,cell:vec![vec![0;width];height]}
-	}
+  pub fn new(config: Config, generation: i32, height: usize, width: usize) -> Self {
+    Self {
+      config: config,
+      generation: generation,
+      height: height,
+      width: width,
+      cell: vec![vec![0; width]; height],
+    }
+  }
 }
-
