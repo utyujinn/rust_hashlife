@@ -2,21 +2,21 @@ use std::io::{BufRead,BufReader};
 use std::fs::File;
 use rand::Rng;
 
+use crate::app;
+
 pub fn init_cells(
-	height: usize,
-	width: usize,
-	cell: &mut Vec<Vec<i32>>,
+	myapp: &mut app::MyApp,
 	fp: Option<BufReader<File>>,
 ) {
-	for y in 0..height{
-		for x in 0..width{
-			cell[y][x] = 0;
+	for y in 0..myapp.height{
+		for x in 0..myapp.width{
+			myapp.cell[y][x] = 0;
 		}
 	}
 
 	if fp.is_none(){
-    for _ in 0..(((height*width) as f32 / 5.0) as u32){
-      cell[rand::rng().random_range(0..height)][rand::rng().random_range(0..width)] = 1;
+    for _ in 0..(((myapp.height*myapp.width) as f32 / 5.0) as u32){
+      myapp.cell[rand::rng().random_range(0..myapp.height)][rand::rng().random_range(0..myapp.width)] = 1;
     }
 		return;
 	}
@@ -48,9 +48,9 @@ pub fn init_cells(
 				let xx=x+px;
 				let yy=y+py;
 
-				if yy>=0&&yy<height as isize &&
-					 xx>=0&&xx<width as isize{
-						 cell[yy as usize][xx as usize] = 1;
+				if yy>=0&&yy<myapp.height as isize &&
+					 xx>=0&&xx<myapp.width as isize{
+						 myapp.cell[yy as usize][xx as usize] = 1;
 				}
 			}
 		}

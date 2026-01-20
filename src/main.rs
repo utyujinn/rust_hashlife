@@ -1,17 +1,21 @@
 use std::env;
 use std::fs::File;
-use std::io::{self,BufReader,Write};
-use std::thread::sleep;
-use std::time::Duration;
+use std::io::{self,BufReader};//,Write};
+//use std::thread::sleep;
+//use std::time::Duration;
 
 mod game;
 mod initialize;
 mod print;
 mod utils;
 mod gui;
+mod app;
 
 const HEIGHT: usize=40;
 const WIDTH: usize=70;
+
+const WINDOW_HEIGHT: u32=720;
+const WINDOW_WIDTH: u32=1080;
 
 fn main()->io::Result<()>{
 	let args: Vec<String> = env::args().collect();
@@ -27,14 +31,18 @@ fn main()->io::Result<()>{
 		None
 	};
 
-	let mut cell = vec![vec![0i32; WIDTH]; HEIGHT];
-	let mut generation: i32 = 0;
-	let mut out = io::stdout();
+	let generation: u32 = 0;
 
-	initialize::init_cells(HEIGHT,WIDTH,&mut cell,fp);
+	let title = "gol_cpu";
+	let fullscreen=true;
+	let config = app::Config::new(title,WINDOW_HEIGHT,WINDOW_WIDTH,fullscreen);
+
+	let mut myapp = app::MyApp::new(config,generation,HEIGHT,WIDTH);
 	
-	gui::make_window();
-
+	initialize::init_cells(&mut myapp,fp);
+	
+	let _ = gui::make_window(myapp);
+/*
 	print::print_cells(&mut out, generation, HEIGHT, WIDTH, &cell);
 	sleep(Duration::from_secs(1));
 	write!(out, "\x1b[{}A", HEIGHT + 3)?;
@@ -50,6 +58,6 @@ fn main()->io::Result<()>{
 		if generation%100==0 && generation < 10000 {
 			utils::save_cells(generation, HEIGHT, WIDTH, &cell);
 		}
-	}
+	}*/
 	Ok(())
 }

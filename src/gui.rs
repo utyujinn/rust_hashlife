@@ -1,22 +1,5 @@
 use eframe::egui;
-
-struct Config {
-    title: String,
-    window_width: u32,
-    window_height: u32,
-    fullscreen: bool,
-}
-
-struct MyApp {
-  config: Config,
-  counter: i32,
-}
-
-impl MyApp {
-    fn new(config: Config) -> Self {
-        Self {config:config,counter:100}
-    }
-}
+use crate::app::MyApp;
 
 impl eframe::App for MyApp {
   fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
@@ -28,36 +11,34 @@ impl eframe::App for MyApp {
         "Window size: {} x {}",
         self.config.window_width, self.config.window_height
       ));
+
+      let mut counter=1;
         
       ui.label(format!("Fullscreen: {}", self.config.fullscreen));
         ui.horizontal(|ui| {
           if ui.button("−").clicked() {
-            self.counter -= 1;
+            counter -= 1;
           }
-          ui.label(self.counter.to_string());
+          ui.label(counter.to_string());
           if ui.button("+").clicked() {
-            self.counter += 1;
+            counter += 1;
           }
         });
       });
     }
 }
 
-pub fn make_window() {
+pub fn make_window(myapp: MyApp) {
     let mut options = eframe::NativeOptions::default();
     options.viewport.inner_size = Some(egui::vec2(
-      720 as f32,
-      1080 as f32,
+      myapp.config.window_height as f32,
+      myapp.config.window_width as f32,
     ));
-    options.viewport.fullscreen = Some(true);
-
-    let title = "gol_cpu";
-
-    let config = Config {title:"gol_cpu".to_string(), window_width:1080,window_height:720,fullscreen:true};
-
+    options.viewport.fullscreen = Some(myapp.config.fullscreen);
+    let title = myapp.config.title.clone();
     eframe::run_native(
         &title,
         options,
-        Box::new(|_cc| Ok(Box::new(MyApp::new(config)))),
+        Box::new(|_cc| Ok(Box::new(myapp))),
     );
 }
