@@ -8,6 +8,7 @@ mod game;
 mod initialize;
 mod print;
 mod utils;
+mod tmp;
 
 const HEIGHT: usize=40;
 const WIDTH: usize=70;
@@ -31,6 +32,8 @@ fn main()->io::Result<()>{
 	let mut out = io::stdout();
 
 	initialize::init_cells(HEIGHT,WIDTH,&mut cell,fp);
+	
+	tmp::make_window();
 
 	print::print_cells(&mut out, generation, HEIGHT, WIDTH, &cell);
 	sleep(Duration::from_secs(1));
@@ -48,4 +51,5 @@ fn main()->io::Result<()>{
 			utils::save_cells(generation, HEIGHT, WIDTH, &cell);
 		}
 	}
+	Ok(())
 }
