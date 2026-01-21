@@ -1,7 +1,10 @@
 //pub mod rle_loader;
 use hashlife::Automata;
 
+use std::cmp::max;
+use std::cmp::min;
 use std::collections::HashMap;
+use std::collections::HashSet;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
@@ -414,6 +417,58 @@ impl Hashlife {
           node
         }
       }
+    }
+  }
+
+  pub fn from_points(points: &[(isize, isize)], edge: Edge) -> Self {
+    let mut hashlife = Hashlife::new();
+
+    hashlife.edge = edge;
+    if points.is_empty() {
+      hashlife.top = Some(hashlife.make_automata(Automata::Dead));
+      return hashlife;
+    }
+
+    let min_x = points.iter().map(|(x, _)| *x).min().unwrap();
+    let max_x = points.iter().map(|(x, _)| *x).max().unwrap();
+    let min_y = points.iter().map(|(_, y)| *y).min().unwrap();
+    let max_y = points.iter().map(|(_, y)| *y).max().unwrap();
+
+    let half_width = max(min_x.abs(), max_x.abs() + 1);
+    let half_height = max(min_y.abs(), max_y.abs() + 1);
+    let size = max(half_width, half_height) as f64;
+    let level = size.log2().ceil() as usize + 1;
+
+    let alive_set: HashSet<(isize, isize)> = points.iter().cloned().collect();
+
+    let nw = hashlife.construct_from_points(-1, 0, level - 1, &alive_set);
+    let ne = hashlife.construct_from_points(0, 0, level - 1, &alive_set);
+    let sw = hashlife.construct_from_points(-1, -1, level - 1, &alive_set);
+    let se = hashlife.construct_from_points(0, -1, level - 1, &alive_set);
+    let top = hashlife.join(nw, ne, sw, se);
+    hashlife.top = Some(top);
+    hashlife
+  }
+
+  fn construct_from_points(
+    &mut self,
+    x: isize,
+    y: isize,
+    level: usize,
+    alive_set: &HashSet<(isize, isize)>,
+  ) -> Rc<Node> {
+    if level == 0 {
+      if alive_set.contains(&(x, y)) {
+        self.make_automata(Automata::Alive)
+      } else {
+        self.make_automata(Automata::Dead)
+      }
+    } else {
+      let nw = self.construct_from_points(x * 2, y * 2 + 1, level - 1, alive_set);
+      let ne = self.construct_from_points(x * 2 + 1, y * 2 + 1, level - 1, alive_set);
+      let sw = self.construct_from_points(x * 2, y * 2, level - 1, alive_set);
+      let se = self.construct_from_points(x * 2 + 1, y * 2, level - 1, alive_set);
+      self.join(nw, ne, sw, se)
     }
   }
 
