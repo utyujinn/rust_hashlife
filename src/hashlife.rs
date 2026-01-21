@@ -1,10 +1,6 @@
-//pub mod rle_loader;
-use hashlife::Automata;
+pub use hashlife::Automata;
 
-use std::cmp::max;
-use std::cmp::min;
 use std::collections::HashMap;
-use std::collections::HashSet;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
@@ -36,12 +32,6 @@ struct Children {
   ne: Rc<Node>,
   sw: Rc<Node>,
   se: Rc<Node>,
-}
-
-pub enum Edge {
-  Torus,
-  Truncate,
-  Infinite,
 }
 
 struct GrandChildren {
@@ -96,7 +86,6 @@ struct Nonants {
 
 pub struct Hashlife {
   cache: Cache,
-  edge: Edge,
   top: Option<Rc<Node>>,
   previous: Option<Rc<Node>>,
   generation: usize,
@@ -120,88 +109,23 @@ impl Cache {
   }
 }
 
-struct ConstructionParameters<'a> {
-  level: usize,
-  vector: &'a Vec<u8>,
-  width: usize,
-  height: usize,
-  bound: BoundingBox,
-}
-
-#[derive(Debug)]
-pub struct BoundingBox {
-  top: isize,
-  bottom: isize,
-  left: isize,
-  right: isize,
-}
-
-impl BoundingBox {
-  fn new(x: isize, y: isize, level: usize) -> Self {
-    let level_delta = level;
-    let pow2ld = 2isize.pow(level_delta as u32);
-    let top = y * pow2ld + pow2ld - 1;
-    let bottom = y * pow2ld;
-    let left = x * pow2ld;
-    let right = x * pow2ld + pow2ld - 1;
-
-    assert!(top >= bottom, "top: {}, bottom: {}", top, bottom);
-    assert!(left <= right, "left: {}, right: {}", left, right);
-
-    Self {
-      top,
-      bottom,
-      left,
-      right,
-    }
-  }
-
-  pub fn from(top: isize, bottom: isize, left: isize, right: isize) -> Self {
-    Self {
-      top,
-      bottom,
-      left,
-      right,
-    }
-  }
-
-  fn collides(&self, other: &BoundingBox) -> bool {
-    let other_below_self = other.top < self.bottom;
-    let other_above_self = other.bottom > self.top;
-    let other_right_of_self = other.left > self.right;
-    let other_left_of_self = other.right < self.left;
-    return !(other_below_self || other_above_self || other_right_of_self || other_left_of_self);
-  }
-
-  fn width(&self) -> usize {
-    (self.right - self.left + 1) as usize
-  }
-
-  fn height(&self) -> usize {
-    (self.top - self.bottom + 1) as usize
-  }
-
-  fn index(&self, x: isize, y: isize) -> usize {
-    let width = (self.right - self.left) as usize + 1;
-    let idx_height = (self.top - self.bottom) as usize;
-    let x_adjusted = (x - self.left) as usize;
-    let y_adjusted = (y - self.bottom) as usize;
-    width * (idx_height - y_adjusted) + x_adjusted
+impl Default for Hashlife {
+  fn default() -> Self {
+    Self::new()
   }
 }
 
 impl Hashlife {
-  fn new() -> Self {
+  pub fn new() -> Self {
     Self {
       cache: Cache::new(),
-      edge: Edge::Infinite,
       top: None,
       previous: None,
       generation: 0,
     }
   }
 
-  //４つのノードを受け取って、その下の一つ深い階層のノード参照を返す。ex.4x4のノード4つを受け取って、8x8のノードを返す。
+  //４つのノードを受け取って、その上の一つ深い階層のノード参照を返す。ex.4x4のノード4つを受け取って、8x8のノードを返す。
   fn join(&mut self, nw: Rc<Node>, ne: Rc<Node>, sw: Rc<Node>, se: Rc<Node>) -> Rc<Node> {
     let children = Children::from(&nw, &ne, &sw, &se);
     let level = nw.level + 1;
@@ -223,11 +147,11 @@ impl Hashlife {
 
     let node = Rc::new(node);
     self.cache.join.insert(hash, Rc::clone(&node));
-    return node;
+    node
   }
 
   //ノードを受け取って、そのノナントを返す。ノナントとは、次の世代を計算するための9個あるノード軍。一つのノードからは、そのノードの1/4の範囲しか次のノードを計算できない。9個のノードを組み合わせることで、9/16の範囲の次世代、2^hoge世代先の状態を計算できるようになる。ex.8x8のノードを受け取って、その左上4x4,上4x4,右上4x4、。。。と9このノードを組み合わせたノナントを返す。
-  fn into_nonants(&mut self, node: Rc<Node>) -> Nonants {
+  fn make_nonants(&mut self, node: Rc<Node>) -> Nonants {
     match &node.level {
       0 => panic!("attempted to bread node into 9x9 at level 0"),
       1 => panic!("attempted to bread node into 9x9 at level 1"),
@@ -307,7 +231,7 @@ impl Hashlife {
         self.join(nw, ne, sw, se)
       }
       _ => {
-        let mut g9x9 = self.into_nonants(Rc::clone(&node));
+        let mut g9x9 = self.make_nonants(Rc::clone(&node));
 
         g9x9.nw = self.step(g9x9.nw);
         g9x9.ne = self.step(g9x9.ne);
@@ -345,37 +269,20 @@ impl Hashlife {
       return;
     };
     self.previous = Some(Rc::clone(&top));
-    let next = match self.edge {
-      Edge::Infinite => {
-        let expanded = self.expand_empty_border(Rc::clone(&top));
-        let expanded = self.expand_empty_border(Rc::clone(&expanded));
-        let step = self.step(expanded);
-        let g = step.get_grand_children();
-        let boarder_population = step.population
-          - g.nwse.population
-          - g.nesw.population
-          - g.swne.population
-          - g.senw.population;
-        if boarder_population == 0 {
-          self.join(g.nwse, g.nesw, g.swne, g.senw)
-        } else {
-          step
-        }
-      }
-      Edge::Torus => {
-        let c = top.get_children();
-        let nw = Rc::clone(&c.nw);
-        let ne = Rc::clone(&c.ne);
-        let sw = Rc::clone(&c.sw);
-        let se = Rc::clone(&c.se);
-        let inverted = self.join(se, sw, ne, nw);
-        let inverted = || Rc::clone(&inverted);
-        let expanded = self.join(inverted(), inverted(), inverted(), inverted());
-        self.step(expanded)
-      }
-      Edge::Truncate => {
-        let expanded = self.expand_empty_border(Rc::clone(&top));
-        self.step(expanded)
+    let next = {
+      let expanded = self.expand_empty_border(Rc::clone(&top));
+      let expanded = self.expand_empty_border(Rc::clone(&expanded));
+      let step = self.step(expanded);
+      let g = step.get_grand_children();
+      let boarder_population = step.population
+        - g.nwse.population
+        - g.nesw.population
+        - g.swne.population
+        - g.senw.population;
+      if boarder_population == 0 {
+        self.join(g.nwse, g.nesw, g.swne, g.senw)
+      } else {
+        step
       }
     };
     self.top = Some(next);
@@ -422,9 +329,17 @@ impl Hashlife {
 
   //座標リストからHashlifeを構築する。座標リストを４分割し、空の座標リストがあった時は、
   //そのリストはスキップすることで高速化している。
-  pub fn from_points(points: &[(isize, isize)], edge: Edge) -> Self {
+  //計算量は一辺の長さをnとした時、最悪でO(4^log2(n))=O(n^2)となってしまう。
+  //キャッシュを用いて同じ区間パターンに同じノードの参照させるみたいな実装で、計算量を減らせるか。
+  //動作を説明する。
+  // ex1. pointsが[(0,0)]のときを見ていく。width,heightはどちらも1となる。レベルは1が設定される。
+  // root_x,root_yは0となり、construct_optimizedにはpointsと今から見たい範囲の左下の座標である(0,0)とレベルの1が渡される。
+  // レベル1のとき、Nodeの大きさは縦2横2である。再帰関数で、区間を上下左右に四分割し、1,1,1,1マスに対して処理し、結果を返す。
+  // ex2. pointsが[(0,0),(100,100)]のときを見ていく。min,maxは0,100となる、width,heightは101,101となる。levelはlog101をceilして7となる。
+  // レベルが7なので、Nodeの大きさは縦128横128である。これを、上下左右分割して再帰にかけていく
+  // 続きは下に記載する
+  pub fn from_points(points: &[(isize, isize)]) -> Self {
     let mut hashlife = Hashlife::new();
-    hashlife.edge = edge;
 
     if points.is_empty() {
       hashlife.top = Some(hashlife.make_automata(Automata::Dead));
@@ -451,13 +366,20 @@ impl Hashlife {
 
     let points_vec = points.to_vec();
 
-    let top_node = hashlife.construct_optimized(points_vec, root_x, root_y, level);
+    let top_node = hashlife.construct(points_vec, root_x, root_y, level);
 
     hashlife.top = Some(top_node);
     hashlife
   }
-
-  fn construct_optimized(
+  //ex2の続きを見ていく。[(0,0),(100,100)],0,0,7が入ってくる。
+  //half_sizeは1<<6で64,midx,midyは64となる。nw_pts,ne,sw,seはそれぞれ[],[(100,100)],[(0,0)],[]となる。
+  //これで、さらに四個の関数が呼ばれる。
+  // nw: [],0,64,6より、空なので、level6のemptyNodeへの参照が返される。
+  // ne: [(100,100)],64,64,6。(64,64)を起点としてlevel6(64x64)の4分割が行われる。また再帰される。
+  // sw: [(0,0)],0,0,6。(0,0)を起点としてlevel6の4分割再帰が行われる。
+  // se: [],64,0,6より、空なので、level6のemptyNodeへの参照が返される。
+  // これらの結果、空の部分は正方形で空のものが返される。
+  fn construct(
     &mut self,
     points: Vec<(isize, isize)>,
     x: isize,
@@ -489,97 +411,17 @@ impl Hashlife {
         } else {
           ne_pts.push(p);
         }
+      } else if px < mid_x {
+        sw_pts.push(p);
       } else {
-        if px < mid_x {
-          sw_pts.push(p);
-        } else {
-          se_pts.push(p);
-        }
+        se_pts.push(p);
       }
     }
 
-    let nw = self.construct_optimized(nw_pts, x, mid_y, level - 1);
-    let ne = self.construct_optimized(ne_pts, mid_x, mid_y, level - 1);
-    let sw = self.construct_optimized(sw_pts, x, y, level - 1);
-    let se = self.construct_optimized(se_pts, mid_x, y, level - 1);
-
-    self.join(nw, ne, sw, se)
-  }
-
-  //配列からhashlifeを構築する。
-  pub fn from_array(buffer: Vec<u8>, width: usize, height: usize, edge: Edge) -> Self {
-    assert_eq!(buffer.len(), width * height);
-
-    let mut hashlife = Hashlife::new();
-
-    hashlife.edge = edge;
-
-    let left = -(width as isize / 2);
-    let right = width as isize + left - 1;
-    let bottom = -(height as isize / 2);
-    let top = height as isize + bottom - 1;
-    let bound = BoundingBox::from(top, bottom, left, right);
-
-    let larger_length = *[width, height].iter().max().unwrap_or(&width) as f64;
-    let size = larger_length.log2().ceil() as usize;
-
-    if size == 0 {
-      hashlife.top = Some(hashlife.make_automata(Automata::from(buffer[0] as usize)));
-      return hashlife;
-    }
-
-    let params = ConstructionParameters {
-      level: size,
-      vector: &buffer,
-      width,
-      height,
-      bound,
-    };
-
-    let nw = hashlife.construct(-1, 0, size - 1, &params);
-    let ne = hashlife.construct(0, 0, size - 1, &params);
-    let sw = hashlife.construct(-1, -1, size - 1, &params);
-    let se = hashlife.construct(0, -1, size - 1, &params);
-    let top = hashlife.join(nw, ne, sw, se);
-
-    hashlife.top = Some(top);
-    hashlife
-  }
-
-  //構築のための補助関数
-  fn construct(
-    &mut self,
-    x: isize,
-    y: isize,
-    level: usize,
-    params: &ConstructionParameters,
-  ) -> Rc<Node> {
-    if level == 0 {
-      let bound = BoundingBox::new(x, y, level);
-      if !bound.collides(&params.bound) {
-        return self.empty(0);
-      }
-      let xidx = (x - params.bound.left) as usize;
-      let yidx = params.height - 1 - (y - params.bound.bottom) as usize;
-      let idx = params.width * yidx + xidx;
-      let v = params.vector[idx];
-      let a = Automata::from(v as usize);
-      return self.make_automata(a);
-    }
-
-    let mut assemble = |dx, dy| {
-      let bound = BoundingBox::new(x, y, level - 1);
-      if bound.collides(&params.bound) {
-        self.construct(x * 2 + dx, y * 2 + dy, level - 1, &params)
-      } else {
-        self.empty(level - 1)
-      }
-    };
-
-    let nw = assemble(0, 1);
-    let ne = assemble(1, 1);
-    let sw = assemble(0, 0);
-    let se = assemble(1, 0);
+    let nw = self.construct(nw_pts, x, mid_y, level - 1);
+    let ne = self.construct(ne_pts, mid_x, mid_y, level - 1);
+    let sw = self.construct(sw_pts, x, y, level - 1);
+    let se = self.construct(se_pts, mid_x, y, level - 1);
 
     self.join(nw, ne, sw, se)
   }
@@ -610,37 +452,11 @@ impl Hashlife {
     empty
   }
 
-  //getの補助関数
-  fn get_node_with(
-    &self,
-    x: isize,
-    y: isize,
-    positions: &Vec<(isize, isize)>,
-    node: Rc<Node>,
-  ) -> Automata {
-    if node.level == 0 {
-      return node.as_automata();
-    }
-    let position = positions[node.level - 1];
-    let nw = (x * 2, y * 2 + 1);
-    let ne = (x * 2 + 1, y * 2 + 1);
-    let sw = (x * 2, y * 2);
-    let se = (x * 2 + 1, y * 2);
-    let children = node.get_children();
-    if position == nw {
-      return self.get_node_with(nw.0, nw.1, positions, Rc::clone(&children.nw));
-    } else if position == ne {
-      return self.get_node_with(ne.0, ne.1, positions, Rc::clone(&children.ne));
-    } else if position == sw {
-      return self.get_node_with(sw.0, sw.1, positions, Rc::clone(&children.sw));
-    } else if position == se {
-      return self.get_node_with(se.0, se.1, positions, Rc::clone(&children.se));
-    } else {
-      panic!("invalid coordinate calculated");
-    }
-  }
-
   //任意座標の生死状態を取得する関数
+  //ex. x=10,y=21の時を考える。topのレベルに応じてpositionsに値が格納される.level=5のときを考える。
+  //div_euclidの結果によって、positions=[(10,21),(5,10),(2,5),(1,2),(0,1)]となる。
+  //childrenには、level4,16x16が4こ入ったものが返ってくる。
+  //x,y>0より、0,0,positions,左上の子で補助関数が呼ばれる。
   pub fn get(&self, x: isize, y: isize) -> Option<Automata> {
     let top = if let Some(top) = self.top.as_ref() {
       Rc::clone(top)
@@ -659,16 +475,68 @@ impl Hashlife {
 
     if y < 0 {
       if x < 0 {
-        Some(self.get_node_with(-1, -1, &positions, Rc::clone(&children.sw)))
+        Some(Self::get_node_with(
+          -1,
+          -1,
+          &positions,
+          Rc::clone(&children.sw),
+        ))
       } else {
-        Some(self.get_node_with(0, -1, &positions, Rc::clone(&children.se)))
+        Some(Self::get_node_with(
+          0,
+          -1,
+          &positions,
+          Rc::clone(&children.se),
+        ))
       }
+    } else if x < 0 {
+      Some(Self::get_node_with(
+        -1,
+        0,
+        &positions,
+        Rc::clone(&children.nw),
+      ))
     } else {
-      if x < 0 {
-        Some(self.get_node_with(-1, 0, &positions, Rc::clone(&children.nw)))
-      } else {
-        Some(self.get_node_with(0, 0, &positions, Rc::clone(&children.ne)))
-      }
+      Some(Self::get_node_with(
+        0,
+        0,
+        &positions,
+        Rc::clone(&children.ne),
+      ))
+    }
+  }
+
+  //getの補助関数
+  //上の続きを説明する。
+  // x,y>0より、0,0,positions,左上の子(level4)で補助関数が呼ばれた。
+  // [(10,21),(5,10),(2,5),(1,2),(0,1)]
+  //positionは(1,2)が入り、nw(0,1),ne(1,1),sw(0,0),se(1,0)となる。
+  //positionとnw,ne,sw,seを比較すると、存在しないため、panicする？？
+  fn get_node_with(
+    x: isize,
+    y: isize,
+    positions: &Vec<(isize, isize)>,
+    node: Rc<Node>,
+  ) -> Automata {
+    if node.level == 0 {
+      return node.as_automata();
+    }
+    let position = positions[node.level - 1];
+    let nw = (x * 2, y * 2 + 1);
+    let ne = (x * 2 + 1, y * 2 + 1);
+    let sw = (x * 2, y * 2);
+    let se = (x * 2 + 1, y * 2);
+    let children = node.get_children();
+    if position == nw {
+      Self::get_node_with(nw.0, nw.1, positions, Rc::clone(&children.nw))
+    } else if position == ne {
+      Self::get_node_with(ne.0, ne.1, positions, Rc::clone(&children.ne))
+    } else if position == sw {
+      Self::get_node_with(sw.0, sw.1, positions, Rc::clone(&children.sw))
+    } else if position == se {
+      Self::get_node_with(se.0, se.1, positions, Rc::clone(&children.se))
+    } else {
+      panic!("invalid coordinate calculated");
     }
   }
 
@@ -680,7 +548,7 @@ impl Hashlife {
 
 impl Node {
   fn get_children(&self) -> &Children {
-    &self.children.as_ref().unwrap()
+    self.children.as_ref().unwrap()
   }
 
   fn get_grand_children(&self) -> GrandChildren {
@@ -894,52 +762,6 @@ impl Node {
   fn as_automata(&self) -> Automata {
     Automata::from(self.population)
   }
-
-  fn from_automata(cell: Automata) -> Node {
-    let mut state = DefaultHasher::new();
-    cell.hash(&mut state);
-    Node {
-      level: 0,
-      population: cell as usize,
-      children: None,
-      hash: state.finish(),
-    }
-  }
-
-  fn as_array(&self) -> Vec<Vec<Automata>> {
-    if self.level == 0 {
-      return vec![vec![self.as_automata()]];
-    }
-    let children = self.get_children();
-    let nw = children.nw.as_array();
-    let ne = children.ne.as_array();
-    let sw = children.sw.as_array();
-    let se = children.se.as_array();
-    let top = nw
-      .into_iter()
-      .zip(ne.into_iter())
-      .map(|(left, right)| {
-        let mut result = Vec::with_capacity(left.len() + right.len());
-        result.extend(left);
-        result.extend(right);
-        result
-      })
-      .collect::<Vec<Vec<Automata>>>();
-    let bottom = sw
-      .into_iter()
-      .zip(se.into_iter())
-      .map(|(left, right)| {
-        let mut result = Vec::with_capacity(left.len() + right.len());
-        result.extend(left);
-        result.extend(right);
-        result
-      })
-      .collect::<Vec<Vec<Automata>>>();
-    let mut rows = Vec::with_capacity(top.len() + bottom.len());
-    rows.extend(top);
-    rows.extend(bottom);
-    rows
-  }
 }
 
 impl Hash for Node {
@@ -965,6 +787,7 @@ fn calculate_hash(children: &Children) -> u64 {
   state.finish()
 }
 
+#[allow(clippy::too_many_arguments)]
 fn simb3s23(
   center: Automata,
   nw: Automata,
@@ -991,5 +814,3 @@ fn simb3s23(
     _ => Automata::Dead,
   }
 }
-
-fn main() {}

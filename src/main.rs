@@ -3,13 +3,11 @@ use std::fs::File;
 use std::io::{self, BufReader};
 
 mod app;
-mod game;
 mod gui;
-mod initialize;
 mod utils;
 
-const HEIGHT: usize = 80;
-const WIDTH: usize = 120;
+const HEIGHT: usize = 20;
+const WIDTH: usize = 20;
 
 const WINDOW_HEIGHT: i32 = 1080;
 const WINDOW_WIDTH: i32 = 1920;
@@ -36,7 +34,7 @@ fn main() -> io::Result<()> {
 
   let mut myapp = app::MyApp::new(config, generation, HEIGHT, WIDTH);
 
-  initialize::init_cells(&mut myapp, fp);
+  app::init_cells(&mut myapp, fp);
 
   gui::make_window(myapp);
 

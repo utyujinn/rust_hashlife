@@ -1,8 +1,8 @@
 use crate::app::MyApp;
-use crate::game;
 use crate::gui::egui::*;
 use crate::utils;
 use eframe::egui;
+use mylifegame::hashlife::Automata;
 
 impl eframe::App for MyApp {
   fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
@@ -39,7 +39,7 @@ impl eframe::App for MyApp {
               },
             },
             0,
-            if self.cell[y][x] != 0 {
+            if self.hl.get(y as isize - 30, x as isize - 30) == Some(Automata::Alive) {
               Color32::from_rgb(0, 0, 0)
             } else {
               Color32::from_rgb(255, 255, 255)
@@ -76,7 +76,7 @@ impl eframe::App for MyApp {
         {
           self.pixelsize = self.pixelsize_string.parse().unwrap_or(1).clamp(1, 100);
         }
-
+        /*
         if ctx.input(|i| i.pointer.primary_clicked()) {
           let pos = ctx.input(|i| i.pointer.interact_pos());
           if let Some(pos) = pos
@@ -86,19 +86,19 @@ impl eframe::App for MyApp {
             self.cell[(pos.y / (self.pixelsize as f32)) as usize]
               [(pos.x / (self.pixelsize as f32)) as usize] = 1;
           }
-        }
+        }*/
       });
     });
 
     if !self.pause && self.frame.is_multiple_of(self.period) {
       for _ in 0..self.step {
         self.generation += 1;
-        game::update_cells(self.height, self.width, &mut self.cell);
+        self.hl.next_generation();
       }
     }
 
     if self.generation % 100 == 0 && self.generation < 10000 {
-      utils::save_cells(self.generation, self.height, self.width, &self.cell);
+      utils::save_cells(self.generation, self.height, self.width, &self.hl);
     }
 
     ctx.request_repaint();
