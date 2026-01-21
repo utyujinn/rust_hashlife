@@ -1,5 +1,3 @@
-pub use hashlife::Automata;
-
 use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -105,6 +103,22 @@ impl Cache {
       step: HashMap::new(),
       dead: None,
       alive: None,
+    }
+  }
+}
+
+#[repr(u8)]
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Hash)]
+pub enum Automata {
+  Dead = 0,
+  Alive = 1,
+}
+impl Automata {
+  pub fn from(number: usize) -> Self {
+    match number {
+      0 => Self::Dead,
+      1 => Self::Alive,
+      _ => panic!("not an automata"),
     }
   }
 }
