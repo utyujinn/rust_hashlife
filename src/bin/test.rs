@@ -26,7 +26,14 @@ fn main() {
   println!();
   println!();
 
-  let points: [(isize, isize); 6] = [(0, 0), (1, 0), (1, 1), (1, 2), (-1, 1), (1000, 1000)];
+  let points: [(isize, isize); 6] = [
+    (0, 0),
+    (1, 0),
+    (1, 1),
+    (1, 2),
+    (-1, 1),
+    (100000000, 100000000),
+  ];
   let mut hl = Hashlife::from_points(&points, Edge::Infinite);
   for y in -2..2 {
     for x in -2..2 {

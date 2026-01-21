@@ -420,10 +420,12 @@ impl Hashlife {
     }
   }
 
+  //座標リストからHashlifeを構築する。座標リストを４分割し、空の座標リストがあった時は、
+  //そのリストはスキップすることで高速化している。
   pub fn from_points(points: &[(isize, isize)], edge: Edge) -> Self {
     let mut hashlife = Hashlife::new();
-
     hashlife.edge = edge;
+
     if points.is_empty() {
       hashlife.top = Some(hashlife.make_automata(Automata::Dead));
       return hashlife;
@@ -434,42 +436,74 @@ impl Hashlife {
     let min_y = points.iter().map(|(_, y)| *y).min().unwrap();
     let max_y = points.iter().map(|(_, y)| *y).max().unwrap();
 
-    let half_width = max(min_x.abs(), max_x.abs() + 1);
-    let half_height = max(min_y.abs(), max_y.abs() + 1);
-    let size = max(half_width, half_height) as f64;
-    let level = size.log2().ceil() as usize + 1;
+    let width = (max_x - min_x).abs() + 1;
+    let height = (max_y - min_y).abs() + 1;
+    let max_dim = std::cmp::max(width, height) as f64;
 
-    let alive_set: HashSet<(isize, isize)> = points.iter().cloned().collect();
+    let level = if max_dim <= 1.0 {
+      1
+    } else {
+      max_dim.log2().ceil() as usize
+    };
 
-    let nw = hashlife.construct_from_points(-1, 0, level - 1, &alive_set);
-    let ne = hashlife.construct_from_points(0, 0, level - 1, &alive_set);
-    let sw = hashlife.construct_from_points(-1, -1, level - 1, &alive_set);
-    let se = hashlife.construct_from_points(0, -1, level - 1, &alive_set);
-    let top = hashlife.join(nw, ne, sw, se);
-    hashlife.top = Some(top);
+    let root_x = min_x;
+    let root_y = min_y;
+
+    let points_vec = points.to_vec();
+
+    let top_node = hashlife.construct_optimized(points_vec, root_x, root_y, level);
+
+    hashlife.top = Some(top_node);
     hashlife
   }
 
-  fn construct_from_points(
+  fn construct_optimized(
     &mut self,
+    points: Vec<(isize, isize)>,
     x: isize,
     y: isize,
     level: usize,
-    alive_set: &HashSet<(isize, isize)>,
   ) -> Rc<Node> {
-    if level == 0 {
-      if alive_set.contains(&(x, y)) {
-        self.make_automata(Automata::Alive)
-      } else {
-        self.make_automata(Automata::Dead)
-      }
-    } else {
-      let nw = self.construct_from_points(x * 2, y * 2 + 1, level - 1, alive_set);
-      let ne = self.construct_from_points(x * 2 + 1, y * 2 + 1, level - 1, alive_set);
-      let sw = self.construct_from_points(x * 2, y * 2, level - 1, alive_set);
-      let se = self.construct_from_points(x * 2 + 1, y * 2, level - 1, alive_set);
-      self.join(nw, ne, sw, se)
+    if points.is_empty() {
+      return self.empty(level);
     }
+
+    if level == 0 {
+      return self.make_automata(Automata::Alive);
+    }
+
+    let half_size = 1_isize << (level - 1);
+    let mid_x = x + half_size;
+    let mid_y = y + half_size;
+
+    let mut nw_pts = Vec::new();
+    let mut ne_pts = Vec::new();
+    let mut sw_pts = Vec::new();
+    let mut se_pts = Vec::new();
+
+    for p in points {
+      let (px, py) = p;
+      if py >= mid_y {
+        if px < mid_x {
+          nw_pts.push(p);
+        } else {
+          ne_pts.push(p);
+        }
+      } else {
+        if px < mid_x {
+          sw_pts.push(p);
+        } else {
+          se_pts.push(p);
+        }
+      }
+    }
+
+    let nw = self.construct_optimized(nw_pts, x, mid_y, level - 1);
+    let ne = self.construct_optimized(ne_pts, mid_x, mid_y, level - 1);
+    let sw = self.construct_optimized(sw_pts, x, y, level - 1);
+    let se = self.construct_optimized(se_pts, mid_x, y, level - 1);
+
+    self.join(nw, ne, sw, se)
   }
 
   //配列からhashlifeを構築する。
