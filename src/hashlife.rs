@@ -255,10 +255,10 @@ impl Hashlife {
       Rc::clone(&nodes.c_.get_children().nw),
     );
     let ne_res = self.join(
-      Rc::clone(&nodes.w_.get_children().se),
-      Rc::clone(&nodes.c_.get_children().sw),
-      Rc::clone(&nodes.sw.get_children().ne),
-      Rc::clone(&nodes.s_.get_children().nw),
+      Rc::clone(&nodes.n_.get_children().se),
+      Rc::clone(&nodes.ne.get_children().sw),
+      Rc::clone(&nodes.c_.get_children().ne),
+      Rc::clone(&nodes.e_.get_children().nw),
     );
     let sw_res = self.join(
       Rc::clone(&nodes.w_.get_children().se),

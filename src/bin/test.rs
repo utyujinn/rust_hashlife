@@ -1,5 +1,8 @@
-use hashlife::Edge;
-use hashlife::Hashlife;
+//use hashlife::Edge;
+//use hashlife::Hashlife;
+//mod hashlife;
+use mylifegame::hashlife::Edge;
+use mylifegame::hashlife::Hashlife;
 
 fn main() {
   let buf: Vec<u8> = [0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0].to_vec();
@@ -10,7 +13,7 @@ fn main() {
     }
     println!();
   }
-  for _ in 0..10 {
+  for _ in 0..8 {
     hl.next_generation();
   }
   println!();
