@@ -24,6 +24,96 @@ impl PartialEq for Node {
 
 impl Eq for Node {}
 
+/// ビューポート: 画面に表示する領域とズームレベルを管理
+#[derive(Clone)]
+pub struct Viewport {
+  /// 中心のワールド座標X
+  pub center_x: f64,
+  /// 中心のワールド座標Y
+  pub center_y: f64,
+  /// ズームレベル: 2^zoom_k が1タイルあたりのピクセル数
+  /// zoom_k > 0: ズームイン（1セルが複数ピクセル）
+  /// zoom_k = 0: 1セル = 1ピクセル
+  /// zoom_k < 0: ズームアウト（1ピクセルに複数セル）
+  pub zoom_k: i32,
+  /// 画面幅（論理ピクセル）
+  pub width_px: usize,
+  /// 画面高さ（論理ピクセル）
+  pub height_px: usize,
+  /// 1タイルあたりのピクセル数（2が推奨）
+  pub tile_size: usize,
+}
+
+impl Viewport {
+  pub fn new(width_px: usize, height_px: usize) -> Self {
+    Self {
+      center_x: 0.0,
+      center_y: 0.0,
+      zoom_k: 0,
+      width_px,
+      height_px,
+      tile_size: 2,
+    }
+  }
+
+  /// 1タイルがカバーするセル数（1方向）
+  pub fn cells_per_tile(&self) -> usize {
+    if self.zoom_k >= 0 {
+      1
+    } else {
+      1 << (-self.zoom_k) as usize
+    }
+  }
+
+  /// 描画に使用するNodeのレベル
+  pub fn target_level(&self) -> usize {
+    if self.zoom_k >= 0 {
+      0
+    } else {
+      (-self.zoom_k) as usize
+    }
+  }
+
+  /// タイル数（X方向）
+  pub fn tiles_x(&self) -> usize {
+    self.width_px / self.tile_size
+  }
+
+  /// タイル数（Y方向）
+  pub fn tiles_y(&self) -> usize {
+    self.height_px / self.tile_size
+  }
+
+  /// タイル座標からワールド座標へ変換
+  pub fn tile_to_world(&self, tile_x: usize, tile_y: usize) -> (isize, isize) {
+    let cells_per_tile = self.cells_per_tile() as isize;
+    let half_tiles_x = (self.tiles_x() / 2) as isize;
+    let half_tiles_y = (self.tiles_y() / 2) as isize;
+
+    let world_x = self.center_x as isize + (tile_x as isize - half_tiles_x) * cells_per_tile;
+    let world_y = self.center_y as isize + (half_tiles_y - tile_y as isize) * cells_per_tile;
+
+    (world_x, world_y)
+  }
+
+  /// ズームイン
+  pub fn zoom_in(&mut self) {
+    self.zoom_k += 1;
+  }
+
+  /// ズームアウト
+  pub fn zoom_out(&mut self) {
+    self.zoom_k -= 1;
+  }
+
+  /// パン（移動）
+  pub fn pan(&mut self, dx: f64, dy: f64) {
+    let scale = self.cells_per_tile() as f64;
+    self.center_x += dx * scale;
+    self.center_y += dy * scale;
+  }
+}
+
 #[derive(Hash, Debug)]
 struct Children {
   nw: Rc<Node>,
@@ -696,6 +786,94 @@ impl Hashlife {
   //現在の世代を返す関数
   pub fn get_generation(&self) -> usize {
     self.generation
+  }
+
+  /// 指定した座標とレベルでのNodeの密度を取得（0.0-1.0）
+  /// level=0の場合は0か1を返す
+  pub fn get_density_at(&self, x: isize, y: isize, level: usize) -> f32 {
+    if level == 0 {
+      // level 0の場合は既存のget関数を使う
+      match self.get(x, y) {
+        Some(Automata::Alive) => 1.0,
+        _ => 0.0,
+      }
+    } else {
+      let node = self.get_node_at(x, y, level);
+      match node {
+        Some(n) => {
+          let max_cells = 1_usize << (2 * level); // 4^level
+          n.population as f32 / max_cells as f32
+        }
+        None => 0.0,
+      }
+    }
+  }
+
+  /// 指定した座標とレベルでのNodeを取得
+  /// (x, y)を含むlevelサイズのノードを返す
+  fn get_node_at(&self, x: isize, y: isize, level: usize) -> Option<Rc<Node>> {
+    let top = self.top.as_ref()?;
+
+    if level > top.level {
+      return None;
+    }
+
+    // セルサイズ（1方向）
+    let cell_size = 1_isize << level;
+
+    // (x, y)が属するセルの左下座標
+    let cell_x = (x.div_euclid(cell_size)) * cell_size;
+    let cell_y = (y.div_euclid(cell_size)) * cell_size;
+
+    self.get_node_at_recursive(Rc::clone(top), 0, 0, top.level, cell_x, cell_y, level)
+  }
+
+  fn get_node_at_recursive(
+    &self,
+    node: Rc<Node>,
+    node_x: isize,
+    node_y: isize,
+    node_level: usize,
+    target_x: isize,
+    target_y: isize,
+    target_level: usize,
+  ) -> Option<Rc<Node>> {
+    if node_level == target_level {
+      return Some(node);
+    }
+
+    let half_size = 1_isize << (node_level - 1);
+    let mid_x = node_x;
+    let mid_y = node_y;
+
+    let children = node.get_children();
+
+    // ターゲットがどの象限にあるか判定
+    let (child, child_x, child_y) = if target_y >= mid_y {
+      if target_x >= mid_x {
+        (Rc::clone(&children.ne), mid_x, mid_y)
+      } else {
+        (Rc::clone(&children.nw), mid_x - half_size, mid_y)
+      }
+    } else if target_x >= mid_x {
+      (Rc::clone(&children.se), mid_x, mid_y - half_size)
+    } else {
+      (
+        Rc::clone(&children.sw),
+        mid_x - half_size,
+        mid_y - half_size,
+      )
+    };
+
+    self.get_node_at_recursive(
+      child,
+      child_x,
+      child_y,
+      node_level - 1,
+      target_x,
+      target_y,
+      target_level,
+    )
   }
 }
 

@@ -1,4 +1,4 @@
-use mylifegame::hashlife::Hashlife;
+use mylifegame::hashlife::{Hashlife, Viewport};
 use rand::Rng;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
@@ -35,24 +35,27 @@ pub struct MyApp {
   pub pixelsize: usize,
   pub pixelsize_string: String,
   pub hl: Hashlife,
+  pub viewport: Viewport,
 }
 
 impl MyApp {
   pub fn new(config: Config, generation: i32, height: usize, width: usize) -> Self {
+    let viewport = Viewport::new(config.window_width as usize, config.window_height as usize);
     Self {
       config,
       generation,
       height,
       width,
-      pause: true,
+      pause: false,
       frame: 0,
       period: 10,
       period_string: "10".to_string(),
       step: 1,
       step_string: "1".to_string(),
-      pixelsize: 10,
-      pixelsize_string: "10".to_string(),
+      pixelsize: 1,
+      pixelsize_string: "1".to_string(),
       hl: Hashlife::new(),
+      viewport,
     }
   }
 }
