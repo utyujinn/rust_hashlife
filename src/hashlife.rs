@@ -92,6 +92,7 @@ pub struct Hashlife {
 struct Cache {
   join: HashMap<u64, Rc<Node>>,
   step: HashMap<Rc<Node>, Rc<Node>>,
+  step_partial: HashMap<(u64, usize), Rc<Node>>,
   dead: Option<Rc<Node>>,
   alive: Option<Rc<Node>>,
 }
@@ -101,6 +102,7 @@ impl Cache {
     Self {
       join: HashMap::new(),
       step: HashMap::new(),
+      step_partial: HashMap::new(),
       dead: None,
       alive: None,
     }
@@ -164,7 +166,21 @@ impl Hashlife {
     node
   }
 
-  //ノードを受け取って、そのノナントを返す。ノナントとは、次の世代を計算するための9個あるノード軍。一つのノードからは、そのノードの1/4の範囲しか次のノードを計算できない。9個のノードを組み合わせることで、9/16の範囲の次世代、2^hoge世代先の状態を計算できるようになる。ex.8x8のノードを受け取って、その左上4x4,上4x4,右上4x4、。。。と9このノードを組み合わせたノナントを返す。
+  //ノード中心部分をノードとして取得
+  fn center(&mut self, node: Rc<Node>) -> Rc<Node> {
+    let c = node.get_children();
+    self.join(
+      Rc::clone(&c.nw.get_children().se),
+      Rc::clone(&c.ne.get_children().sw),
+      Rc::clone(&c.sw.get_children().ne),
+      Rc::clone(&c.se.get_children().nw),
+    )
+  }
+
+  //ノードを受け取って、そのノナントを返す。ノナントとは、次の世代を計算するための9個あるノード軍。
+  // 一つのノードからは、そのノードの1/4の範囲しか次のノードを計算できない。
+  // 9個のノードを組み合わせることで、9/16の範囲の次世代、2^hoge世代先の状態を計算できるようになる。
+  // ex.8x8のノードを受け取って、その左上4x4,上4x4,右上4x4、。。。と9このノードを組み合わせたノナントを返す。
   fn make_nonants(&mut self, node: Rc<Node>) -> Nonants {
     match &node.level {
       0 => panic!("attempted to bread node into 9x9 at level 0"),
@@ -187,7 +203,10 @@ impl Hashlife {
     }
   }
 
-  //9個のノードを表したノナントを受け取って、そのノードを返す。ex.
+  //9個のノードを表したノナントを受け取って、そのノードを返す。
+  // ex.2x2(level1)のノードを9個含んだ6x6の領域を表したNonantを受け取る
+  // それらの内側4x4の部分で構成されたノードを返す。
+  /*
   fn join_nonants(&mut self, nodes: Nonants) -> Rc<Node> {
     let nw_res = self.join(
       Rc::clone(&nodes.nw.get_children().se),
@@ -214,9 +233,16 @@ impl Hashlife {
       Rc::clone(&nodes.se.get_children().nw),
     );
     self.join(nw_res, ne_res, sw_res, se_res)
-  }
+  }*/
 
-  //ノードを一つ受け取って、ステップを一つ進め、一つレベルの低い中心部分ノードを返す。ex.4x4、Level２のノードを受け取った時、それを1x1のノードに分割して、それを元に中心部分2x2の次世代のノードを計算することができる。そして、その2x2ノードを返す。次元が増えても、その深さを一つ下げたノードを返却する。
+  //引数k: 2^k世代進める。
+  //ノードを一つ受け取って、ステップを進める。一つレベルの低い中心部分ノードを返す。一回の再帰で2ステップ進めることで、2^kステップを進めるようになっている。
+  //levelkのノードを受け取ると、2^(k-2)世代進めたlevelk-1の中心部分のノードを返すことができる。
+  //ex1.Level2のノードを受け取った時、内側の2x2ののノードを1ステップ進めて返す。
+  //ex2.level3のノード(8x8)を受け取った時、4x4のノナント9個を生成し、それぞれのノードを再帰でステップさせて2x2のノード9個、6x6の1ステップ進んだ領域を得る。
+  //ここからさらに2x2のノードを左上右上左下右下で4x4のノード4つにしてstepする。すると、初期状態から2世代進んだ中心部分4x4ノードが得られる。
+  //ex3.level4のノード(16x16)を受け取った時、8x8のノナント9個を生成し、それぞれのノードを再帰でステップさせて4x4のノード9個、12x12の2ステップ進んだ領域を得る。
+  //ここから更に4x4のノードを左上右上左下右下で8x8のノード4つにしてstepする。すると、初期状態から4世代進んだ中心部分4x4ノードが得られる。
   fn step(&mut self, node: Rc<Node>) -> Rc<Node> {
     if let Some(ref_to_node) = self.cache.step.get(&node) {
       return Rc::clone(ref_to_node);
@@ -257,13 +283,107 @@ impl Hashlife {
         g9x9.w_ = self.step(g9x9.w_);
         g9x9.c_ = self.step(g9x9.c_);
 
-        self.join_nonants(g9x9)
+        let mut res_nw = self.join(
+          Rc::clone(&g9x9.nw),
+          Rc::clone(&g9x9.n_),
+          Rc::clone(&g9x9.w_),
+          Rc::clone(&g9x9.c_),
+        );
+        let mut res_ne = self.join(
+          Rc::clone(&g9x9.n_),
+          Rc::clone(&g9x9.ne),
+          Rc::clone(&g9x9.c_),
+          Rc::clone(&g9x9.e_),
+        );
+        let mut res_sw = self.join(
+          Rc::clone(&g9x9.w_),
+          Rc::clone(&g9x9.c_),
+          Rc::clone(&g9x9.sw),
+          Rc::clone(&g9x9.s_),
+        );
+        let mut res_se = self.join(
+          Rc::clone(&g9x9.c_),
+          Rc::clone(&g9x9.e_),
+          Rc::clone(&g9x9.s_),
+          Rc::clone(&g9x9.se),
+        );
+
+        res_nw = self.step(res_nw);
+        res_ne = self.step(res_ne);
+        res_sw = self.step(res_sw);
+        res_se = self.step(res_se);
+
+        self.join(res_nw, res_ne, res_sw, res_se)
+        //self.join_nonants(g9x9)
       }
     };
     self.cache.step.insert(node, Rc::clone(&step));
     step
   }
 
+  // 2^(k-2)ステップ進める関数。与えられるノードのレベルはk+2より大きいことを保証してもらう
+  // ex.level4,k=2なら1世代進める。
+  fn step_partial(&mut self, node: Rc<Node>, k: usize) -> Rc<Node> {
+    if node.level == k {
+      return self.step(node);
+    }
+
+    let cache_key = (node.hash, k);
+    if let Some(result) = self.cache.step_partial.get(&cache_key) {
+      return Rc::clone(result);
+    }
+
+    let mut g9x9 = self.make_nonants(Rc::clone(&node));
+
+    g9x9.nw = self.center(g9x9.nw);
+    g9x9.n_ = self.center(g9x9.n_);
+    g9x9.ne = self.center(g9x9.ne);
+    g9x9.w_ = self.center(g9x9.w_);
+    g9x9.c_ = self.center(g9x9.c_);
+    g9x9.e_ = self.center(g9x9.e_);
+    g9x9.sw = self.center(g9x9.sw);
+    g9x9.s_ = self.center(g9x9.s_);
+    g9x9.se = self.center(g9x9.se);
+
+    let mut res_nw = self.join(
+      Rc::clone(&g9x9.nw),
+      Rc::clone(&g9x9.n_),
+      Rc::clone(&g9x9.w_),
+      Rc::clone(&g9x9.c_),
+    );
+    let mut res_ne = self.join(
+      Rc::clone(&g9x9.n_),
+      Rc::clone(&g9x9.ne),
+      Rc::clone(&g9x9.c_),
+      Rc::clone(&g9x9.e_),
+    );
+    let mut res_sw = self.join(
+      Rc::clone(&g9x9.w_),
+      Rc::clone(&g9x9.c_),
+      Rc::clone(&g9x9.sw),
+      Rc::clone(&g9x9.s_),
+    );
+    let mut res_se = self.join(
+      Rc::clone(&g9x9.c_),
+      Rc::clone(&g9x9.e_),
+      Rc::clone(&g9x9.s_),
+      Rc::clone(&g9x9.se),
+    );
+
+    res_nw = self.step_partial(res_nw, k);
+    res_ne = self.step_partial(res_ne, k);
+    res_sw = self.step_partial(res_sw, k);
+    res_se = self.step_partial(res_se, k);
+
+    let result = self.join(res_nw, res_ne, res_sw, res_se);
+    self
+      .cache
+      .step_partial
+      .insert(cache_key, Rc::clone(&result));
+    result
+  }
+
+  //自分の領域を中心部分として、外側に空の領域を作る。
   fn expand_empty_border(&mut self, node: Rc<Node>) -> Rc<Node> {
     let c = node.get_children();
     let e = self.empty(node.level - 1);
@@ -275,8 +395,10 @@ impl Hashlife {
     self.join(nw, ne, sw, se)
   }
 
-  //次の世代に進める
-  pub fn next_generation(&mut self) {
+  //2^k次の世代に進める。
+  //levelNのノードは、2なら1世代、3なら2世代、Nなら2^(N-2)世代進めることができる。
+  //topノードのレベルNがN<k+2の時、N==k+2になるまで拡張する必要がある。
+  pub fn next_k_generation(&mut self, k: usize) {
     let top = if let Some(top) = &self.top {
       Rc::clone(top)
     } else {
@@ -284,9 +406,12 @@ impl Hashlife {
     };
     self.previous = Some(Rc::clone(&top));
     let next = {
-      let expanded = self.expand_empty_border(Rc::clone(&top));
-      let expanded = self.expand_empty_border(Rc::clone(&expanded));
-      let step = self.step(expanded);
+      let mut expanded = self.expand_empty_border(Rc::clone(&top));
+      expanded = self.expand_empty_border(expanded);
+      while expanded.level < k + 2 {
+        expanded = self.expand_empty_border(expanded);
+      }
+      let step = self.step_partial(expanded, k + 2);
       let g = step.get_grand_children();
       let boarder_population = step.population
         - g.nwse.population
@@ -300,7 +425,12 @@ impl Hashlife {
       }
     };
     self.top = Some(next);
-    self.generation += 1;
+    self.generation += 1_usize << k;
+  }
+
+  //次の世代に進める
+  pub fn next_generation(&mut self) {
+    self.next_k_generation(0);
   }
 
   //オートマタのキャッシュを作るか、その生存状態のノード参照を返す
