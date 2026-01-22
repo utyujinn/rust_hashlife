@@ -8,23 +8,6 @@ impl eframe::App for MyApp {
   fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
     self.frame += 1;
     egui::CentralPanel::default().show(ctx, |ui| {
-      ui.heading(&self.config.title);
-      ui.separator();
-
-      ui.label(format!(
-        "Window size: {} x {}",
-        self.config.window_width, self.config.window_height
-      ));
-      ui.label(format!("Fullscreen: {}", self.config.fullscreen));
-      ui.horizontal(|ui| {
-        if ui.button("−").clicked() {
-          self.generation -= 1;
-        }
-        ui.label(self.generation.to_string());
-        if ui.button("+").clicked() {
-          self.generation += 1;
-        }
-      });
       for y in 0..self.height {
         for x in 0..self.width {
           ui.painter().rect_filled(
@@ -51,7 +34,7 @@ impl eframe::App for MyApp {
 
     egui::TopBottomPanel::bottom("bottom_panel").show(ctx, |ui| {
       ui.horizontal(|ui| {
-        ui.heading(format!("current generation: {}", &self.generation));
+        ui.heading(format!("current generation: {}", &self.hl.get_generation()));
         if ui.button(">").clicked() {
           self.pause = !self.pause;
         }
@@ -91,10 +74,7 @@ impl eframe::App for MyApp {
     });
 
     if !self.pause && self.frame.is_multiple_of(self.period) {
-      for _ in 0..self.step {
-        self.generation += 1;
-        self.hl.next_generation();
-      }
+      self.hl.next_n_generation(self.step);
     }
 
     if self.generation % 100 == 0 && self.generation < 10000 {

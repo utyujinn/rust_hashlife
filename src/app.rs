@@ -30,7 +30,7 @@ pub struct MyApp {
   pub frame: u32,
   pub period: u32,
   pub period_string: String,
-  pub step: i32,
+  pub step: usize,
   pub step_string: String,
   pub pixelsize: usize,
   pub pixelsize_string: String,

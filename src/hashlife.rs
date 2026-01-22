@@ -398,7 +398,7 @@ impl Hashlife {
   //2^k次の世代に進める。
   //levelNのノードは、2なら1世代、3なら2世代、Nなら2^(N-2)世代進めることができる。
   //topノードのレベルNがN<k+2の時、N==k+2になるまで拡張する必要がある。
-  pub fn next_k_generation(&mut self, k: usize) {
+  fn next_2k_generation(&mut self, k: usize) {
     let top = if let Some(top) = &self.top {
       Rc::clone(top)
     } else {
@@ -425,12 +425,25 @@ impl Hashlife {
       }
     };
     self.top = Some(next);
-    self.generation += 1_usize << k;
+  }
+
+  pub fn next_n_generation(&mut self, n: usize) {
+    let mut remaining = n;
+    let mut k = 0;
+    while remaining > 0 {
+      if remaining & 1 == 1 {
+        self.next_2k_generation(k);
+      }
+      remaining >>= 1;
+      k += 1;
+    }
+    self.generation += n;
   }
 
   //次の世代に進める
   pub fn next_generation(&mut self) {
-    self.next_k_generation(0);
+    self.next_2k_generation(0);
+    self.generation += 1;
   }
 
   //オートマタのキャッシュを作るか、その生存状態のノード参照を返す
