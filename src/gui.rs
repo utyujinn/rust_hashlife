@@ -8,12 +8,12 @@ impl eframe::App for MyApp {
     self.frame += 1;
 
     // 画面サイズを取得してviewportを更新
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     self.viewport.width_px = screen.width() as usize;
     self.viewport.height_px = screen.height() as usize;
 
     egui::CentralPanel::default().show(ctx, |ui| {
-      let tile_size = self.viewport.tile_size;
+      let tile_size = self.viewport.tile_size();
       let tiles_x = self.viewport.tiles_x();
       let tiles_y = self.viewport.tiles_y();
       let target_level = self.viewport.target_level();

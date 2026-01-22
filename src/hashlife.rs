@@ -24,24 +24,17 @@ impl PartialEq for Node {
 
 impl Eq for Node {}
 
-/// ビューポート: 画面に表示する領域とズームレベルを管理
 #[derive(Clone)]
 pub struct Viewport {
-  /// 中心のワールド座標X
   pub center_x: f64,
-  /// 中心のワールド座標Y
   pub center_y: f64,
-  /// ズームレベル: 2^zoom_k が1タイルあたりのピクセル数
-  /// zoom_k > 0: ズームイン（1セルが複数ピクセル）
-  /// zoom_k = 0: 1セル = 1ピクセル
-  /// zoom_k < 0: ズームアウト（1ピクセルに複数セル）
+  /// ズームレベル
+  /// zoom_k > 0: ズームイン（1セルが2^(zoom_k+1)ピクセル）
+  /// zoom_k = 0: 1セル = 2ピクセル
+  /// zoom_k < 0: ズームアウト（2ピクセルに2^(-zoom_k)セル）
   pub zoom_k: i32,
-  /// 画面幅（論理ピクセル）
   pub width_px: usize,
-  /// 画面高さ（論理ピクセル）
   pub height_px: usize,
-  /// 1タイルあたりのピクセル数（2が推奨）
-  pub tile_size: usize,
 }
 
 impl Viewport {
@@ -52,7 +45,14 @@ impl Viewport {
       zoom_k: 0,
       width_px,
       height_px,
-      tile_size: 2,
+    }
+  }
+
+  pub fn tile_size(&self) -> usize {
+    if self.zoom_k >= 0 {
+      2 << self.zoom_k as usize // 2, 4, 8, 16, ...
+    } else {
+      2 // ズームアウト時は2px固定
     }
   }
 
@@ -61,7 +61,7 @@ impl Viewport {
     if self.zoom_k >= 0 {
       1
     } else {
-      1 << (-self.zoom_k) as usize
+      1 << (-self.zoom_k) as usize // 2, 4, 8, ...
     }
   }
 
@@ -76,12 +76,12 @@ impl Viewport {
 
   /// タイル数（X方向）
   pub fn tiles_x(&self) -> usize {
-    self.width_px / self.tile_size
+    self.width_px / self.tile_size()
   }
 
   /// タイル数（Y方向）
   pub fn tiles_y(&self) -> usize {
-    self.height_px / self.tile_size
+    self.height_px / self.tile_size()
   }
 
   /// タイル座標からワールド座標へ変換
@@ -98,12 +98,18 @@ impl Viewport {
 
   /// ズームイン
   pub fn zoom_in(&mut self) {
-    self.zoom_k += 1;
+    if self.zoom_k < 6 {
+      // 最大64pxまで
+      self.zoom_k += 1;
+    }
   }
 
   /// ズームアウト
   pub fn zoom_out(&mut self) {
-    self.zoom_k -= 1;
+    if self.zoom_k > -10 {
+      // 最小2^10=1024セル/タイルまで
+      self.zoom_k -= 1;
+    }
   }
 
   /// パン（移動）
@@ -706,6 +712,14 @@ impl Hashlife {
     } else {
       return None;
     };
+
+    // ツリーの範囲をチェック
+    // 中心が(0,0)なので、範囲は -2^(L-1) から 2^(L-1) - 1
+    let half_size = 1_isize << (top.level - 1);
+    if x < -half_size || x >= half_size || y < -half_size || y >= half_size {
+      return None;
+    }
+
     let mut positions = Vec::with_capacity(top.level);
     let mut xx = x;
     let mut yy = y;
@@ -718,34 +732,14 @@ impl Hashlife {
 
     if y < 0 {
       if x < 0 {
-        Some(Self::get_node_with(
-          -1,
-          -1,
-          &positions,
-          Rc::clone(&children.sw),
-        ))
+        Self::get_node_with(-1, -1, &positions, Rc::clone(&children.sw))
       } else {
-        Some(Self::get_node_with(
-          0,
-          -1,
-          &positions,
-          Rc::clone(&children.se),
-        ))
+        Self::get_node_with(0, -1, &positions, Rc::clone(&children.se))
       }
     } else if x < 0 {
-      Some(Self::get_node_with(
-        -1,
-        0,
-        &positions,
-        Rc::clone(&children.nw),
-      ))
+      Self::get_node_with(-1, 0, &positions, Rc::clone(&children.nw))
     } else {
-      Some(Self::get_node_with(
-        0,
-        0,
-        &positions,
-        Rc::clone(&children.ne),
-      ))
+      Self::get_node_with(0, 0, &positions, Rc::clone(&children.ne))
     }
   }
 
@@ -754,15 +748,15 @@ impl Hashlife {
   // x,y>0より、0,0,positions,左上の子(level4)で補助関数が呼ばれた。
   // [(10,21),(5,10),(2,5),(1,2),(0,1)]
   //positionは(1,2)が入り、nw(0,1),ne(1,1),sw(0,0),se(1,0)となる。
-  //positionとnw,ne,sw,seを比較すると、存在しないため、panicする？？
+  //範囲外の場合はNoneを返す
   fn get_node_with(
     x: isize,
     y: isize,
     positions: &Vec<(isize, isize)>,
     node: Rc<Node>,
-  ) -> Automata {
+  ) -> Option<Automata> {
     if node.level == 0 {
-      return node.as_automata();
+      return Some(node.as_automata());
     }
     let position = positions[node.level - 1];
     let nw = (x * 2, y * 2 + 1);
@@ -779,7 +773,8 @@ impl Hashlife {
     } else if position == se {
       Self::get_node_with(se.0, se.1, positions, Rc::clone(&children.se))
     } else {
-      panic!("invalid coordinate calculated");
+      // 範囲外の座標の場合はNoneを返す（Dead扱い）
+      None
     }
   }
 
@@ -788,9 +783,25 @@ impl Hashlife {
     self.generation
   }
 
+  /// topノードのレベルを返す
+  pub fn max_level(&self) -> usize {
+    self.top.as_ref().map(|t| t.level).unwrap_or(0)
+  }
+
   /// 指定した座標とレベルでのNodeの密度を取得（0.0-1.0）
   /// level=0の場合は0か1を返す
   pub fn get_density_at(&self, x: isize, y: isize, level: usize) -> f32 {
+    let top = match self.top.as_ref() {
+      Some(t) => t,
+      None => return 0.0,
+    };
+
+    // levelがtopより大きい場合、topノードの密度を返す
+    if level >= top.level {
+      let max_cells = 1_usize << (2 * top.level);
+      return top.population as f32 / max_cells as f32;
+    }
+
     if level == 0 {
       // level 0の場合は既存のget関数を使う
       match self.get(x, y) {
@@ -818,6 +829,13 @@ impl Hashlife {
       return None;
     }
 
+    // ツリーの範囲をチェック
+    // 中心が(0,0)なので、範囲は -2^(L-1) から 2^(L-1) - 1
+    let half_size = 1_isize << (top.level - 1);
+    if x < -half_size || x >= half_size || y < -half_size || y >= half_size {
+      return None;
+    }
+
     // セルサイズ（1方向）
     let cell_size = 1_isize << level;
 
@@ -825,14 +843,14 @@ impl Hashlife {
     let cell_x = (x.div_euclid(cell_size)) * cell_size;
     let cell_y = (y.div_euclid(cell_size)) * cell_size;
 
-    self.get_node_at_recursive(Rc::clone(top), 0, 0, top.level, cell_x, cell_y, level)
+    Self::get_node_at_recursive(Rc::clone(top), 0, 0, top.level, cell_x, cell_y, level)
   }
 
+  #[allow(clippy::too_many_arguments)]
   fn get_node_at_recursive(
-    &self,
     node: Rc<Node>,
-    node_x: isize,
-    node_y: isize,
+    node_center_x: isize,
+    node_center_y: isize,
     node_level: usize,
     target_x: isize,
     target_y: isize,
@@ -842,30 +860,45 @@ impl Hashlife {
       return Some(node);
     }
 
-    let half_size = 1_isize << (node_level - 1);
-    let mid_x = node_x;
-    let mid_y = node_y;
+    // 子ノードの中心へのオフセット
+    let child_offset = 1_isize << (node_level - 2).max(0);
 
     let children = node.get_children();
 
-    // ターゲットがどの象限にあるか判定
-    let (child, child_x, child_y) = if target_y >= mid_y {
-      if target_x >= mid_x {
-        (Rc::clone(&children.ne), mid_x, mid_y)
+    // ターゲットがどの象限にあるか判定（node_center_x/yが境界）
+    let (child, child_x, child_y) = if target_y >= node_center_y {
+      if target_x >= node_center_x {
+        // ne: 中心は (node_center + offset, node_center + offset)
+        (
+          Rc::clone(&children.ne),
+          node_center_x + child_offset,
+          node_center_y + child_offset,
+        )
       } else {
-        (Rc::clone(&children.nw), mid_x - half_size, mid_y)
+        // nw: 中心は (node_center - offset, node_center + offset)
+        (
+          Rc::clone(&children.nw),
+          node_center_x - child_offset,
+          node_center_y + child_offset,
+        )
       }
-    } else if target_x >= mid_x {
-      (Rc::clone(&children.se), mid_x, mid_y - half_size)
+    } else if target_x >= node_center_x {
+      // se: 中心は (node_center + offset, node_center - offset)
+      (
+        Rc::clone(&children.se),
+        node_center_x + child_offset,
+        node_center_y - child_offset,
+      )
     } else {
+      // sw: 中心は (node_center - offset, node_center - offset)
       (
         Rc::clone(&children.sw),
-        mid_x - half_size,
-        mid_y - half_size,
+        node_center_x - child_offset,
+        node_center_y - child_offset,
       )
     };
 
-    self.get_node_at_recursive(
+    Self::get_node_at_recursive(
       child,
       child_x,
       child_y,

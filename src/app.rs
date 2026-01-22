@@ -32,8 +32,6 @@ pub struct MyApp {
   pub period_string: String,
   pub step: usize,
   pub step_string: String,
-  pub pixelsize: usize,
-  pub pixelsize_string: String,
   pub hl: Hashlife,
   pub viewport: Viewport,
 }
@@ -52,8 +50,6 @@ impl MyApp {
       period_string: "10".to_string(),
       step: 1,
       step_string: "1".to_string(),
-      pixelsize: 1,
-      pixelsize_string: "1".to_string(),
       hl: Hashlife::new(),
       viewport,
     }
