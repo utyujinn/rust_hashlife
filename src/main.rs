@@ -6,8 +6,8 @@ mod app;
 mod gui;
 mod utils;
 
-const HEIGHT: usize = 100;
-const WIDTH: usize = 100;
+const HEIGHT: usize = 10;
+const WIDTH: usize = 20;
 
 const WINDOW_HEIGHT: i32 = 1080;
 const WINDOW_WIDTH: i32 = 1920;

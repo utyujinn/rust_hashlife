@@ -2,74 +2,117 @@ use crate::app::MyApp;
 use crate::gui::egui::*;
 use crate::utils;
 use eframe::egui;
-use mylifegame::hashlife::Automata;
 
 impl eframe::App for MyApp {
   fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
     self.frame += 1;
+
+    // 画面サイズを取得してviewportを更新
+    let screen = ctx.content_rect();
+    self.viewport.width_px = screen.width() as usize;
+    self.viewport.height_px = screen.height() as usize;
+
     egui::CentralPanel::default().show(ctx, |ui| {
-      for y in 0..self.height {
-        for x in 0..self.width {
+      let tile_size = self.viewport.tile_size();
+      let tiles_x = self.viewport.tiles_x();
+      let tiles_y = self.viewport.tiles_y();
+      let target_level = self.viewport.target_level();
+
+      for ty in 0..tiles_y {
+        for tx in 0..tiles_x {
+          let (world_x, world_y) = self.viewport.tile_to_world(tx, ty);
+
+          // 元のコードは get(y, x) の順で呼んでいたので合わせる
+          let density = self.hl.get_density_at(world_y, world_x, target_level);
+          let gray = (255.0 * (1.0 - density)) as u8;
+          let color = Color32::from_rgb(gray, gray, gray);
+
           ui.painter().rect_filled(
             Rect {
               min: Pos2 {
-                x: (x * self.pixelsize) as f32,
-                y: (y * self.pixelsize) as f32,
+                x: (tx * tile_size) as f32,
+                y: (ty * tile_size) as f32,
               },
               max: Pos2 {
-                x: (x * self.pixelsize + self.pixelsize) as f32,
-                y: (y * self.pixelsize + self.pixelsize) as f32,
+                x: ((tx + 1) * tile_size) as f32,
+                y: ((ty + 1) * tile_size) as f32,
               },
             },
-            0,
-            if self.hl.get(y as isize, x as isize) == Some(Automata::Alive) {
-              Color32::from_rgb(0, 0, 0)
-            } else {
-              Color32::from_rgb(255, 255, 255)
-            },
+            0.0,
+            color,
           );
         }
       }
     });
 
+    // マウスホイールでズーム
+    ctx.input(|i| {
+      let scroll = i.raw_scroll_delta.y;
+      if scroll > 0.0 {
+        self.viewport.zoom_in();
+      } else if scroll < 0.0 {
+        self.viewport.zoom_out();
+      }
+    });
+
+    // キーボードでパン（WASD）
+    ctx.input(|i| {
+      let pan_speed = 10.0;
+      if i.key_down(egui::Key::W) || i.key_down(egui::Key::ArrowUp) {
+        self.viewport.pan(0.0, pan_speed);
+      }
+      if i.key_down(egui::Key::S) || i.key_down(egui::Key::ArrowDown) {
+        self.viewport.pan(0.0, -pan_speed);
+      }
+      if i.key_down(egui::Key::A) || i.key_down(egui::Key::ArrowLeft) {
+        self.viewport.pan(-pan_speed, 0.0);
+      }
+      if i.key_down(egui::Key::D) || i.key_down(egui::Key::ArrowRight) {
+        self.viewport.pan(pan_speed, 0.0);
+      }
+    });
+
     egui::TopBottomPanel::bottom("bottom_panel").show(ctx, |ui| {
       ui.horizontal(|ui| {
-        ui.heading(format!("current generation: {}", &self.hl.get_generation()));
-        if ui.button(">").clicked() {
+        ui.heading(format!("Gen: {}", &self.hl.get_generation()));
+        ui.separator();
+
+        if ui.button(if self.pause { "▶" } else { "⏸" }).clicked() {
           self.pause = !self.pause;
         }
-        ui.label("Period (1 to 60)");
+
+        ui.label("Period:");
         if ui
-          .add(egui::TextEdit::singleline(&mut self.period_string).desired_width(50.0))
+          .add(egui::TextEdit::singleline(&mut self.period_string).desired_width(40.0))
           .changed()
         {
           self.period = self.period_string.parse().unwrap_or(1).clamp(1, 60);
         }
-        ui.label("step (1 to 1000)");
+
+        ui.label("Step:");
         if ui
-          .add(egui::TextEdit::singleline(&mut self.step_string).desired_width(50.0))
+          .add(egui::TextEdit::singleline(&mut self.step_string).desired_width(40.0))
           .changed()
         {
           self.step = self.step_string.parse().unwrap_or(1).clamp(1, 1000);
         }
-        ui.label("pixelsize (1 to 100)");
-        if ui
-          .add(egui::TextEdit::singleline(&mut self.pixelsize_string).desired_width(50.0))
-          .changed()
-        {
-          self.pixelsize = self.pixelsize_string.parse().unwrap_or(1).clamp(1, 100);
+
+        ui.separator();
+
+        // ズーム操作
+        if ui.button("-").clicked() {
+          self.viewport.zoom_out();
         }
-        /*
-        if ctx.input(|i| i.pointer.primary_clicked()) {
-          let pos = ctx.input(|i| i.pointer.interact_pos());
-          if let Some(pos) = pos
-            && pos.y < (self.height * self.pixelsize) as f32
-            && (pos.x < (self.width * self.pixelsize) as f32)
-          {
-            self.cell[(pos.y / (self.pixelsize as f32)) as usize]
-              [(pos.x / (self.pixelsize as f32)) as usize] = 1;
-          }
-        }*/
+        ui.label(format!("Zoom: 2^{}", self.viewport.zoom_k));
+        if ui.button("+").clicked() {
+          self.viewport.zoom_in();
+        }
+
+        ui.separator();
+        ui.label(format!(
+          "Center: ({:.0}, {:.0})",
+          self.viewport.center_x, self.viewport.center_y
+        ));
       });
     });
 
@@ -88,8 +131,8 @@ impl eframe::App for MyApp {
 pub fn make_window(myapp: MyApp) {
   let mut options = eframe::NativeOptions::default();
   options.viewport.inner_size = Some(egui::vec2(
-    myapp.config.window_height as f32,
     myapp.config.window_width as f32,
+    myapp.config.window_height as f32,
   ));
   options.viewport.fullscreen = Some(myapp.config.fullscreen);
   let title = myapp.config.title.clone();
