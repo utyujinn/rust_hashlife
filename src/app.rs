@@ -59,9 +59,6 @@ impl MyApp {
 
 pub fn init_cells(myapp: &mut MyApp, fp: Option<BufReader<File>>) {
   let mut pts = Vec::new();
-  pts.push((10, 10));
-  pts.push((45, 45));
-  pts.push((0, 0));
   if fp.is_none() {
     for _ in 0..(((myapp.height * myapp.width) as f32 / 5.0) as i32) {
       let p = (

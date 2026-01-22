@@ -503,23 +503,19 @@ impl Hashlife {
       return hashlife;
     }
 
-    let min_x = points.iter().map(|(x, _)| *x).min().unwrap();
-    let max_x = points.iter().map(|(x, _)| *x).max().unwrap();
-    let min_y = points.iter().map(|(_, y)| *y).min().unwrap();
-    let max_y = points.iter().map(|(_, y)| *y).max().unwrap();
+    let max_abs_x = points.iter().map(|(x, _)| x.abs()).max().unwrap();
+    let max_abs_y = points.iter().map(|(_, y)| y.abs()).max().unwrap();
+    let max_abs = std::cmp::max(max_abs_x, max_abs_y) as f64;
 
-    let width = (max_x - min_x).abs() + 1;
-    let height = (max_y - min_y).abs() + 1;
-    let max_dim = std::cmp::max(width, height) as f64;
-
-    let level = if max_dim <= 1.0 {
+    let level = if max_abs < 1.0 {
       1
     } else {
-      max_dim.log2().ceil() as usize
+      (max_abs + 1.0).log2().ceil() as usize + 1
     };
 
-    let root_x = min_x;
-    let root_y = min_y;
+    let half_size = 1_isize << (level - 1);
+    let root_x = -half_size;
+    let root_y = -half_size;
 
     let points_vec = points.to_vec();
 

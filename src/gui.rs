@@ -22,7 +22,7 @@ impl eframe::App for MyApp {
               },
             },
             0,
-            if self.hl.get(y as isize - 30, x as isize - 30) == Some(Automata::Alive) {
+            if self.hl.get(y as isize, x as isize) == Some(Automata::Alive) {
               Color32::from_rgb(0, 0, 0)
             } else {
               Color32::from_rgb(255, 255, 255)
