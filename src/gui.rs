@@ -18,6 +18,7 @@ impl eframe::App for MyApp {
       let tiles_y = self.viewport.tiles_y();
       let target_level = self.viewport.target_level();
 
+      // セルを描画
       for ty in 0..tiles_y {
         for tx in 0..tiles_x {
           let (world_x, world_y) = self.viewport.tile_to_world(tx, ty);
@@ -40,6 +41,55 @@ impl eframe::App for MyApp {
             },
             0.0,
             color,
+          );
+        }
+      }
+
+      // グリッド線を描画（ズームイン時のみ）
+      if self.viewport.zoom_k >= 0 {
+        let (min_x, max_x, min_y, max_y) = self.viewport.visible_world_range();
+        let screen_height = self.viewport.height_px as f32;
+        let screen_width = self.viewport.width_px as f32;
+
+        // 通常の線の色（薄いグレー）
+        let thin_color = Color32::from_rgba_unmultiplied(128, 128, 128, 60);
+        // 10セルごとの線の色（少し濃いグレー）
+        let thick_color = Color32::from_rgba_unmultiplied(128, 128, 128, 120);
+        // 原点の線の色（赤っぽい色で目立たせる）
+        let axis_color = Color32::from_rgba_unmultiplied(200, 80, 80, 180);
+
+        // 垂直線（x座標が一定）
+        for x in min_x..=max_x {
+          let (screen_x, _) = self.viewport.world_to_screen(x, 0);
+          let stroke = if x == 0 {
+            Stroke::new(2.5, axis_color)
+          } else if x % 10 == 0 {
+            Stroke::new(1.5, thick_color)
+          } else {
+            Stroke::new(0.5, thin_color)
+          };
+          ui.painter().line_segment(
+            [Pos2::new(screen_x, 0.0), Pos2::new(screen_x, screen_height)],
+            stroke,
+          );
+        }
+
+        // 水平線（y座標が一定）- セルの下端に配置
+        let tile_size_f = tile_size as f32;
+        for y in min_y..=max_y {
+          let (_, screen_y) = self.viewport.world_to_screen(0, y);
+          // セルの下端に線を引く（screen_yはセルの上端なのでtile_sizeを足す）
+          let line_y = screen_y + tile_size_f;
+          let stroke = if y == 0 {
+            Stroke::new(2.5, axis_color)
+          } else if y % 10 == 0 {
+            Stroke::new(1.5, thick_color)
+          } else {
+            Stroke::new(0.5, thin_color)
+          };
+          ui.painter().line_segment(
+            [Pos2::new(0.0, line_y), Pos2::new(screen_width, line_y)],
+            stroke,
           );
         }
       }
@@ -113,6 +163,13 @@ impl eframe::App for MyApp {
           "Center: ({:.0}, {:.0})",
           self.viewport.center_x, self.viewport.center_y
         ));
+
+        // マウス座標を表示
+        if let Some(pos) = ctx.input(|i| i.pointer.hover_pos()) {
+          let (world_x, world_y) = self.viewport.screen_to_world(pos.x, pos.y);
+          ui.separator();
+          ui.label(format!("Mouse: ({}, {})", world_x, world_y));
+        }
       });
     });
 
@@ -120,8 +177,13 @@ impl eframe::App for MyApp {
       self.hl.next_n_generation(self.step);
     }
 
-    if self.generation % 100 == 0 && self.generation < 10000 {
-      utils::save_cells(self.generation, self.height, self.width, &self.hl);
+    if self.hl.get_generation().is_multiple_of(100) && self.hl.get_generation() < 10000 {
+      utils::save_cells(self.hl.get_generation(), self.height, self.width, &self.hl);
+    }
+
+    let rle_filename = format!("rle_out/gen{:>06}.rle", self.hl.get_generation());
+    if let Err(e) = utils::save_as_rle(&self.hl, &rle_filename) {
+      eprintln!("Failed to save RLE: {}", e);
     }
 
     ctx.request_repaint();
