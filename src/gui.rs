@@ -113,6 +113,13 @@ impl eframe::App for MyApp {
           "Center: ({:.0}, {:.0})",
           self.viewport.center_x, self.viewport.center_y
         ));
+
+        // マウス座標を表示
+        if let Some(pos) = ctx.input(|i| i.pointer.hover_pos()) {
+          let (world_x, world_y) = self.viewport.screen_to_world(pos.x, pos.y);
+          ui.separator();
+          ui.label(format!("Mouse: ({}, {})", world_x, world_y));
+        }
       });
     });
 

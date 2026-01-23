@@ -118,6 +118,25 @@ impl Viewport {
     self.center_x += dx * scale;
     self.center_y += dy * scale;
   }
+
+  /// スクリーン座標（ピクセル）からワールド座標に変換
+  pub fn screen_to_world(&self, screen_x: f32, screen_y: f32) -> (isize, isize) {
+    let tile_size = self.tile_size() as f32;
+    let cells_per_tile = self.cells_per_tile() as f32;
+
+    // スクリーン中心からのオフセット（ピクセル）
+    let offset_x = screen_x - (self.width_px as f32 / 2.0);
+    let offset_y = (self.height_px as f32 / 2.0) - screen_y; // Y軸反転
+
+    // ピクセルからセル数に変換
+    let cells_offset_x = offset_x / tile_size * cells_per_tile;
+    let cells_offset_y = offset_y / tile_size * cells_per_tile;
+
+    let world_x = self.center_x + cells_offset_x as f64;
+    let world_y = self.center_y + cells_offset_y as f64;
+
+    (world_x as isize, world_y as isize)
+  }
 }
 
 #[derive(Hash, Debug)]

@@ -44,7 +44,7 @@ impl MyApp {
       config,
       height,
       width,
-      pause: false,
+      pause: true,
       frame: 0,
       period: 10,
       period_string: "10".to_string(),
