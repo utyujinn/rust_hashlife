@@ -75,7 +75,9 @@ fn parse_rle_to_points(
         let count = if run_count == 0 { 1 } else { run_count };
         for _ in 0..count {
           // 座標変換して追加
-          if let Some(point) = transform_point(idx, idy, width, height, offset_x, offset_y, rotation, flip) {
+          if let Some(point) =
+            transform_point(idx, idy, width, height, offset_x, offset_y, rotation, flip)
+          {
             points.push(point);
           }
           idx += 1;
@@ -105,6 +107,7 @@ fn parse_rle_to_points(
 /// RLE座標をHashlife座標に変換
 /// RLE座標系: 左上が(0,0)、x右向き、y下向き
 /// 出力: Hashlife座標系 (y, x) の順
+#[allow(clippy::too_many_arguments)]
 fn transform_point(
   rle_x: isize,
   rle_y: isize,
@@ -128,10 +131,10 @@ fn transform_point(
 
   // 2. 回転（時計回り、左下原点基準）
   let (rx, ry) = match rotation % 4 {
-    0 => (px, py),                   // 0°: そのまま
-    1 => (py, width - 1 - px),       // 90°時計回り
+    0 => (px, py),                          // 0°: そのまま
+    1 => (py, width - 1 - px),              // 90°時計回り
     2 => (width - 1 - px, height - 1 - py), // 180°
-    3 => (height - 1 - py, px),      // 270°時計回り
+    3 => (height - 1 - py, px),             // 270°時計回り
     _ => unreachable!(),
   };
 

@@ -39,7 +39,11 @@ pub struct MyApp {
 
 impl MyApp {
   pub fn new(config: Config, height: usize, width: usize) -> Self {
-    let viewport = Viewport::new(config.window_width as usize, config.window_height as usize,2);
+    let viewport = Viewport::new(
+      config.window_width as usize,
+      config.window_height as usize,
+      2,
+    );
     Self {
       config,
       height,

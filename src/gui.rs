@@ -55,11 +55,15 @@ impl eframe::App for MyApp {
         let thin_color = Color32::from_rgba_unmultiplied(128, 128, 128, 60);
         // 10セルごとの線の色（少し濃いグレー）
         let thick_color = Color32::from_rgba_unmultiplied(128, 128, 128, 120);
+        // 原点の線の色（赤っぽい色で目立たせる）
+        let axis_color = Color32::from_rgba_unmultiplied(200, 80, 80, 180);
 
         // 垂直線（x座標が一定）
         for x in min_x..=max_x {
           let (screen_x, _) = self.viewport.world_to_screen(x, 0);
-          let stroke = if x % 10 == 0 {
+          let stroke = if x == 0 {
+            Stroke::new(2.5, axis_color)
+          } else if x % 10 == 0 {
             Stroke::new(1.5, thick_color)
           } else {
             Stroke::new(0.5, thin_color)
@@ -76,7 +80,9 @@ impl eframe::App for MyApp {
           let (_, screen_y) = self.viewport.world_to_screen(0, y);
           // セルの下端に線を引く（screen_yはセルの上端なのでtile_sizeを足す）
           let line_y = screen_y + tile_size_f;
-          let stroke = if y % 10 == 0 {
+          let stroke = if y == 0 {
+            Stroke::new(2.5, axis_color)
+          } else if y % 10 == 0 {
             Stroke::new(1.5, thick_color)
           } else {
             Stroke::new(0.5, thin_color)
@@ -171,7 +177,7 @@ impl eframe::App for MyApp {
       self.hl.next_n_generation(self.step);
     }
 
-    if self.hl.get_generation() % 100 == 0 && self.hl.get_generation() < 10000 {
+    if self.hl.get_generation().is_multiple_of(100) && self.hl.get_generation() < 10000 {
       utils::save_cells(self.hl.get_generation(), self.height, self.width, &self.hl);
     }
 

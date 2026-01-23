@@ -101,11 +101,12 @@ pub fn save_as_rle(hl: &Hashlife, filename: &str) -> Result<(), String> {
 
   // ファイルに書き込み
   let filepath = std::path::Path::new(filename);
-  if let Some(parent) = filepath.parent() {
-    if !parent.as_os_str().is_empty() {
-      fs::create_dir_all(parent).map_err(|e| format!("Failed to create directory: {}", e))?;
-    }
+  if let Some(parent) = filepath.parent()
+    && !parent.as_os_str().is_empty()
+  {
+    fs::create_dir_all(parent).map_err(|e| format!("Failed to create directory: {}", e))?;
   }
+
   let mut f = File::create(filepath).map_err(|e| format!("Failed to create file: {}", e))?;
 
   // ヘッダー
