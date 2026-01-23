@@ -1,0 +1,8 @@
+#C and gate
+x = 77, y = 85, rule = B3/S23
+2o$bo$bobo$2b2o$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$23b2o$23b
+2o$$$24bo$23b3o28b3o9b2o$22bo3bo27bo9bo2bo$24bo24bo5bo7bo7b5o$21bo5bo
+19b4o12bo6bo5bo$21bo5bo18bobob2o11bo7b2o3bo$22bo3bo14b2o2bo2bob3o11bo
+2bo7bo$23b3o15b2o3bobob2o14b2o$47b4o$28b2o19bo$29b2o$28bo$$$$$$26bo$
+25b3o$25b3o$$23b2o3b2o$23b2o3b2o$$$26bo$25bobo$27b2o$27b2o$26b3o$25bob
+o$25b2o!
