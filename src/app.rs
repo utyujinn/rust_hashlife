@@ -1,7 +1,9 @@
 use mylifegame::hashlife::{Hashlife, Viewport};
+use mylifegame::rle_loader;
 use rand::Rng;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
+use std::path::Path;
 
 pub struct Config {
   pub title: String,
@@ -56,7 +58,7 @@ impl MyApp {
   }
 }
 
-pub fn init_cells(myapp: &mut MyApp, fp: Option<BufReader<File>>) {
+pub fn init_cells(myapp: &mut MyApp, fp: Option<BufReader<File>>, filename: Option<&str>) {
   let mut pts = Vec::new();
   if fp.is_none() {
     for _ in 0..(((myapp.height * myapp.width) as f32 / 5.0) as i32) {
@@ -70,39 +72,76 @@ pub fn init_cells(myapp: &mut MyApp, fp: Option<BufReader<File>>) {
     return;
   }
 
-  let mut px: isize = 0;
-  let mut py: isize = 0;
+  // .lifeフォーマットかどうかをチェック
+  let is_life_format = filename.map(|f| f.ends_with(".life")).unwrap_or(false);
 
   let reader = fp.unwrap();
 
-  for line in reader.lines().map_while(Result::ok) {
-    if let Some(rest) = line.strip_prefix("#P") {
-      let nums: Vec<_> = rest.split_whitespace().collect();
-      if nums.len() == 2
-        && let (Ok(x), Ok(y)) = (nums[0].parse(), nums[1].parse())
-      {
-        px = x;
-        py = y;
+  if is_life_format {
+    // .lifeフォーマット: "pattern_name x y" の形式
+    // RLEファイルは src/rle/ ディレクトリから読み込む
+    for line in reader.lines().map_while(Result::ok) {
+      let line = line.trim();
+      if line.is_empty() || line.starts_with('#') {
+        continue;
       }
-      continue;
+
+      let parts: Vec<_> = line.split_whitespace().collect();
+      if parts.len() >= 3 {
+        let pattern_name = parts[0];
+        if let (Ok(x), Ok(y)) = (parts[1].parse::<isize>(), parts[2].parse::<isize>()) {
+          // RLEファイルのパスを構築
+          let rle_path = format!("src/rle/{}.rle", pattern_name);
+          if Path::new(&rle_path).exists() {
+            match rle_loader::load_rle_as_points(&rle_path, x, y) {
+              Ok(pattern_pts) => {
+                pts.extend(pattern_pts);
+              }
+              Err(e) => {
+                eprintln!("Failed to load {}: {}", rle_path, e);
+              }
+            }
+          } else {
+            eprintln!("RLE file not found: {}", rle_path);
+          }
+        }
+      }
     }
+  } else {
+    // 従来のフォーマット
+    let mut px: isize = 0;
+    let mut py: isize = 0;
 
-    if line.starts_with('#') {
-      continue;
-    }
+    for line in reader.lines().map_while(Result::ok) {
+      if let Some(rest) = line.strip_prefix("#P") {
+        let nums: Vec<_> = rest.split_whitespace().collect();
+        if nums.len() == 2
+          && let (Ok(x), Ok(y)) = (nums[0].parse(), nums[1].parse())
+        {
+          px = x;
+          py = y;
+        }
+        continue;
+      }
 
-    let nums: Vec<_> = line.split_whitespace().collect();
-    if nums.len() == 2
-      && let (Ok(x), Ok(y)) = (nums[0].parse::<isize>(), nums[1].parse::<isize>())
-    {
-      let xx = x + px;
-      let yy = y + py;
+      if line.starts_with('#') {
+        continue;
+      }
 
-      if yy >= 0 && yy < myapp.height as isize && xx >= 0 && xx < myapp.width as isize {
-        let p = (yy, xx);
-        pts.push(p);
+      let nums: Vec<_> = line.split_whitespace().collect();
+      if nums.len() == 2
+        && let (Ok(x), Ok(y)) = (nums[0].parse::<isize>(), nums[1].parse::<isize>())
+      {
+        let xx = x + px;
+        let yy = y + py;
+
+        if yy >= 0 && yy < myapp.height as isize && xx >= 0 && xx < myapp.width as isize {
+          let p = (yy, xx);
+          pts.push(p);
+        }
       }
     }
   }
+
   myapp.hl = Hashlife::from_points(&pts);
 }

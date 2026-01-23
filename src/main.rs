@@ -20,10 +20,13 @@ fn main() -> io::Result<()> {
     return Ok(());
   }
 
-  let fp = if args.len() == 2 {
-    Some(BufReader::new(File::open(&args[1])?))
+  let (fp, filename) = if args.len() == 2 {
+    (
+      Some(BufReader::new(File::open(&args[1])?)),
+      Some(args[1].as_str()),
+    )
   } else {
-    None
+    (None, None)
   };
 
   let generation: i32 = 0;
@@ -34,7 +37,7 @@ fn main() -> io::Result<()> {
 
   let mut myapp = app::MyApp::new(config, generation, HEIGHT, WIDTH);
 
-  app::init_cells(&mut myapp, fp);
+  app::init_cells(&mut myapp, fp, filename);
 
   gui::make_window(myapp);
 
