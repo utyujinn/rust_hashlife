@@ -120,22 +120,52 @@ impl Viewport {
   }
 
   /// スクリーン座標（ピクセル）からワールド座標に変換
+  /// tile_to_worldの逆変換
   pub fn screen_to_world(&self, screen_x: f32, screen_y: f32) -> (isize, isize) {
     let tile_size = self.tile_size() as f32;
     let cells_per_tile = self.cells_per_tile() as f32;
+    let half_tiles_x = (self.tiles_x() / 2) as f32;
+    let half_tiles_y = (self.tiles_y() / 2) as f32;
 
-    // スクリーン中心からのオフセット（ピクセル）
-    let offset_x = screen_x - (self.width_px as f32 / 2.0);
-    let offset_y = (self.height_px as f32 / 2.0) - screen_y; // Y軸反転
+    // スクリーン座標からタイル座標を計算
+    let tile_x = screen_x / tile_size;
+    let tile_y = screen_y / tile_size;
 
-    // ピクセルからセル数に変換
-    let cells_offset_x = offset_x / tile_size * cells_per_tile;
-    let cells_offset_y = offset_y / tile_size * cells_per_tile;
-
-    let world_x = self.center_x + cells_offset_x as f64;
-    let world_y = self.center_y + cells_offset_y as f64;
+    // タイル座標からワールド座標を計算（tile_to_worldの逆）
+    // world_x = center_x + (tile_x - half_tiles_x) * cells_per_tile
+    // world_y = center_y + (half_tiles_y - tile_y) * cells_per_tile
+    let world_x = self.center_x as f32 + (tile_x - half_tiles_x) * cells_per_tile;
+    let world_y = self.center_y as f32 + (half_tiles_y - tile_y) * cells_per_tile;
 
     (world_x as isize, world_y as isize)
+  }
+
+  /// ワールド座標からスクリーン座標（ピクセル）に変換
+  /// tile_to_worldの逆で、タイルの左上端の座標を返す
+  pub fn world_to_screen(&self, world_x: isize, world_y: isize) -> (f32, f32) {
+    let tile_size = self.tile_size() as f32;
+    let cells_per_tile = self.cells_per_tile() as f32;
+    let half_tiles_x = (self.tiles_x() / 2) as f32;
+    let half_tiles_y = (self.tiles_y() / 2) as f32;
+
+    // ワールド座標からタイル座標を計算（tile_to_worldの逆）
+    // tile_x = (world_x - center_x) / cells_per_tile + half_tiles_x
+    // tile_y = half_tiles_y - (world_y - center_y) / cells_per_tile
+    let tile_x = (world_x as f32 - self.center_x as f32) / cells_per_tile + half_tiles_x;
+    let tile_y = half_tiles_y - (world_y as f32 - self.center_y as f32) / cells_per_tile;
+
+    // タイル座標からスクリーン座標を計算
+    let screen_x = tile_x * tile_size;
+    let screen_y = tile_y * tile_size;
+
+    (screen_x, screen_y)
+  }
+
+  /// 表示範囲のワールド座標を取得 (min_x, max_x, min_y, max_y)
+  pub fn visible_world_range(&self) -> (isize, isize, isize, isize) {
+    let (min_x, max_y) = self.screen_to_world(0.0, 0.0);
+    let (max_x, min_y) = self.screen_to_world(self.width_px as f32, self.height_px as f32);
+    (min_x, max_x, min_y, max_y)
   }
 }
 
