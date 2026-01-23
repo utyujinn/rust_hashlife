@@ -29,13 +29,11 @@ fn main() -> io::Result<()> {
     (None, None)
   };
 
-  let generation: i32 = 0;
-
   let title = "gol_cpu";
   let fullscreen = true;
   let config = app::Config::new(title, WINDOW_HEIGHT, WINDOW_WIDTH, fullscreen);
 
-  let mut myapp = app::MyApp::new(config, generation, HEIGHT, WIDTH);
+  let mut myapp = app::MyApp::new(config, HEIGHT, WIDTH);
 
   app::init_cells(&mut myapp, fp, filename);
 

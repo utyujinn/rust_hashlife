@@ -25,7 +25,6 @@ impl Config {
 
 pub struct MyApp {
   pub config: Config,
-  pub generation: i32,
   pub height: usize,
   pub width: usize,
   pub pause: bool,
@@ -39,11 +38,10 @@ pub struct MyApp {
 }
 
 impl MyApp {
-  pub fn new(config: Config, generation: i32, height: usize, width: usize) -> Self {
+  pub fn new(config: Config, height: usize, width: usize) -> Self {
     let viewport = Viewport::new(config.window_width as usize, config.window_height as usize);
     Self {
       config,
-      generation,
       height,
       width,
       pause: false,

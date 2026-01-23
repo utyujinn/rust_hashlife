@@ -120,8 +120,13 @@ impl eframe::App for MyApp {
       self.hl.next_n_generation(self.step);
     }
 
-    if self.generation % 100 == 0 && self.generation < 10000 {
-      utils::save_cells(self.generation, self.height, self.width, &self.hl);
+    if self.hl.get_generation() % 100 == 0 && self.hl.get_generation() < 10000 {
+      utils::save_cells(self.hl.get_generation(), self.height, self.width, &self.hl);
+    }
+
+    let rle_filename = format!("rle_out/gen{:>06}.rle", self.hl.get_generation());
+    if let Err(e) = utils::save_as_rle(&self.hl, &rle_filename) {
+      eprintln!("Failed to save RLE: {}", e);
     }
 
     ctx.request_repaint();
