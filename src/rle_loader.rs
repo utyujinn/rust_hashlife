@@ -12,27 +12,57 @@ pub struct RleData {
 }
 
 impl RleData {
-  /// RleDataをpoints配列に変換
-  /// offset_x, offset_y: パターンの左下を配置する座標
-  /// パターンは左下から右方向(+x)、上方向(+y)に広がる
-  /// 最下行がoffset_y、最上行がoffset_y + height - 1 になる
+  /// RleDataをpoints配列に変換（変換なし）
   pub fn to_points(&self, offset_x: isize, offset_y: isize) -> Vec<(isize, isize)> {
+    self.to_points_transformed(offset_x, offset_y, 0, false)
+  }
+
+  /// RleDataをpoints配列に変換（回転・フリップ対応）
+  /// offset_x, offset_y: パターンの左下を配置する座標
+  /// rotation: 0=0°, 1=90°, 2=180°, 3=270°（時計回り）
+  /// flip: true=左右反転（回転前に適用）
+  pub fn to_points_transformed(
+    &self,
+    offset_x: isize,
+    offset_y: isize,
+    rotation: u8,
+    flip: bool,
+  ) -> Vec<(isize, isize)> {
     let mut points = Vec::new();
+    let w = self.width as isize;
+    let h = self.height as isize;
 
     for (i, cell) in self.cells.iter().enumerate() {
       if *cell == Automata::Alive {
         let rle_x = (i as u32 % self.width) as isize;
         let rle_y = (i as u32 / self.width) as isize;
 
-        // RLE座標系: (0,0)が左上、y軸が下向き
-        // 左下を(offset_x, offset_y)に配置:
-        // - x = offset_x + rle_x (横方向・右へ)
-        // - y = offset_y + (height - 1 - rle_y) (縦方向・上へ)
-        let x = offset_x + rle_x;
-        let y = offset_y + (self.height as isize - 1 - rle_y);
+        // RLE座標系をパターン中心基準の座標に変換
+        // RLE: 左上が(0,0)、y軸下向き
+        // パターン座標: 左下が(0,0)、y軸上向き
+        let mut px = rle_x;
+        let py = h - 1 - rle_y;
+
+        // 1. フリップ（回転前に適用）- 左右反転
+        if flip {
+          px = w - 1 - px;
+        }
+
+        // 2. 回転（時計回り、左下原点基準）
+        let (rx, ry) = match rotation % 4 {
+          0 => (px, py),                  // 0°: そのまま
+          1 => (py, w - 1 - px),          // 90°時計回り
+          2 => (w - 1 - px, h - 1 - py),  // 180°
+          3 => (h - 1 - py, px),          // 270°時計回り
+          _ => unreachable!(),
+        };
+
+        // 回転後のサイズを考慮してオフセットを適用
+        let final_x = offset_x + rx;
+        let final_y = offset_y + ry;
 
         // Hashlifeの座標系に合わせて (y, x) の順序で格納
-        points.push((y, x));
+        points.push((final_y, final_x));
       }
     }
 
@@ -73,7 +103,7 @@ pub fn load_rle_file<P: AsRef<Path>>(path: P) -> Result<RleData, String> {
 }
 
 /// ファイルパスからRLEファイルを読み込んでpoints配列を返す
-/// offset_x, offset_y: パターンの左上を配置する座標
+/// offset_x, offset_y: パターンの左下を配置する座標
 pub fn load_rle_as_points<P: AsRef<Path>>(
   path: P,
   offset_x: isize,
@@ -81,6 +111,21 @@ pub fn load_rle_as_points<P: AsRef<Path>>(
 ) -> Result<Vec<(isize, isize)>, String> {
   let rle_data = load_rle_file(path)?;
   Ok(rle_data.to_points(offset_x, offset_y))
+}
+
+/// ファイルパスからRLEファイルを読み込んでpoints配列を返す（回転・フリップ対応）
+/// offset_x, offset_y: パターンの左下を配置する座標
+/// rotation: 0=0°, 1=90°, 2=180°, 3=270°（時計回り）
+/// flip: true=左右反転（回転前に適用）
+pub fn load_rle_as_points_transformed<P: AsRef<Path>>(
+  path: P,
+  offset_x: isize,
+  offset_y: isize,
+  rotation: u8,
+  flip: bool,
+) -> Result<Vec<(isize, isize)>, String> {
+  let rle_data = load_rle_file(path)?;
+  Ok(rle_data.to_points_transformed(offset_x, offset_y, rotation, flip))
 }
 
 /// RLE文字列からRleDataをパース

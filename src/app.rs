@@ -39,7 +39,7 @@ pub struct MyApp {
 
 impl MyApp {
   pub fn new(config: Config, height: usize, width: usize) -> Self {
-    let viewport = Viewport::new(config.window_width as usize, config.window_height as usize);
+    let viewport = Viewport::new(config.window_width as usize, config.window_height as usize,2);
     Self {
       config,
       height,
@@ -76,7 +76,9 @@ pub fn init_cells(myapp: &mut MyApp, fp: Option<BufReader<File>>, filename: Opti
   let reader = fp.unwrap();
 
   if is_life_format {
-    // .lifeフォーマット: "pattern_name x y" の形式
+    // .lifeフォーマット: "pattern_name x y [rotation] [flip]" の形式
+    // rotation: 0=0°, 1=90°, 2=180°, 3=270°（時計回り）
+    // flip: 0=なし, 1=左右反転（回転前に適用）
     // RLEファイルは src/rle/ ディレクトリから読み込む
     for line in reader.lines().map_while(Result::ok) {
       let line = line.trim();
@@ -88,10 +90,15 @@ pub fn init_cells(myapp: &mut MyApp, fp: Option<BufReader<File>>, filename: Opti
       if parts.len() >= 3 {
         let pattern_name = parts[0];
         if let (Ok(x), Ok(y)) = (parts[1].parse::<isize>(), parts[2].parse::<isize>()) {
+          // rotation（オプション、デフォルト0）
+          let rotation: u8 = parts.get(3).and_then(|s| s.parse().ok()).unwrap_or(0);
+          // flip（オプション、デフォルト0=false）
+          let flip: bool = parts.get(4).and_then(|s| s.parse::<u8>().ok()).unwrap_or(0) != 0;
+
           // RLEファイルのパスを構築
           let rle_path = format!("src/rle/{}.rle", pattern_name);
           if Path::new(&rle_path).exists() {
-            match rle_loader::load_rle_as_points(&rle_path, x, y) {
+            match rle_loader::load_rle_as_points_transformed(&rle_path, x, y, rotation, flip) {
               Ok(pattern_pts) => {
                 pts.extend(pattern_pts);
               }

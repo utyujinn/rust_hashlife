@@ -38,11 +38,11 @@ pub struct Viewport {
 }
 
 impl Viewport {
-  pub fn new(width_px: usize, height_px: usize) -> Self {
+  pub fn new(width_px: usize, height_px: usize, zoom_k: i32) -> Self {
     Self {
       center_x: 0.0,
       center_y: 0.0,
-      zoom_k: 0,
+      zoom_k,
       width_px,
       height_px,
     }
