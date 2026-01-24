@@ -1,8 +1,10 @@
-#C and gate
-x = 77, y = 85, rule = B3/S23
-2o$bo$bobo$2b2o$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$23b2o$23b
-2o$$$24bo$23b3o28b3o9b2o$22bo3bo27bo9bo2bo$24bo24bo5bo7bo7b5o$21bo5bo
-19b4o12bo6bo5bo$21bo5bo18bobob2o11bo7b2o3bo$22bo3bo14b2o2bo2bob3o11bo
-2bo7bo$23b3o15b2o3bobob2o14b2o$47b4o$28b2o19bo$29b2o$28bo$$$$$$26bo$
-25b3o$25b3o$$23b2o3b2o$23b2o3b2o$$$26bo$25bobo$27b2o$27b2o$26b3o$25bob
-o$25b2o!
+#C and gate 150x150. t%60==0の時に左上と、そこから60マス右にグライダーを配置すると、480世代後に(450,0)にグライダーが出力される。
+x = 150, y = 150, rule = B3/S23
+$$$126b2o$126b2o$$141b2o$129bo11b2o$128bo$128bo$$$124b2o3b2o$127bo$124bo
+5bo$125b2ob2o$126bobo11b3o$127bo11bo3bo$127bo10bo5bo$138bo5bo$141bo$
+139bo3bo$140b3o$141bo$129bobo$130b2o$124b3o3bo11b3o$123bo3bo14b3o$122b
+o5bo12bo3bo$122b2obob2o6bobo$135b2o3b2o3b2o$136bo$125bo$124bobo$124bob
+o$123b3o$122b2o$123bo$120b3o$120bo$143b2o$143b2o$$$120bobo$120b2o$121b
+o$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$$
+$$$$$$$$$40b2o$39bobo$39bo$38b2o$$$$$$$$$$$$$$$$$$$$$$!
+

@@ -1,5 +1,5 @@
 #C 60 period glider gun. every t%60, generate right down basic glider on the edge of (2,0) big cell
-x = 43, y = 27, rule = B3/S23
+x = 60, y = 27, rule = B3/S23
 17b26bobo$17b24bo3bo$17b16bo7bo12b2o$17b15b4o4bo4bo8b2o$17b3b2o9b2obobo4bo$17b3b2o8b3obo
 2bo3bo3bo$17b14b2obobo6bobo$17b15b4o$17b16bo$17b27bo$17b25bobo$17b26b2o$17b$17b$17b$17b21b2o$17b3bo5b2o
 9bobo$17bbo3bo3b3o10bo$17b5bo5b2obo11bo$17bo5bo4bo2bo10b2o$17b2o9b2obo9b2o4b2o$17b9b

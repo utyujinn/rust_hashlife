@@ -1,9 +1,0 @@
-#C generate lwss 0 0 0 0 at (37,20) every 30 frames.
-x = 73, y = 50, rule = B3/S23
-46b2o$46bobo$37b2o2b2o6bo11bobo$37b2obo2bo2bo2bo10bo2bo$25b2o14b2o6bo
-9b2o10b2o$24bobo19bobo8b2o3bo8b2o$9bobo11bo6b2o2b2o10b2o11b2o5b2o$9bo
-2bo10bo2bo2bo2bob2o15bo8bo2bo4bo$2o10b2o9bo6b2o17b2o10bobo$2o8bo3b2o8b
-obo23b2o$5b2o5b2o11b2o$4bo4bo2bo8bo$9bobo10b2o$21b2o$$42bobo$42b2o$43b
-o$$28bobo$29b2o$29bo$$$$38b4o$37bo3bo$41bo$38bobo$$$$33b2o$32bobo$34bo
-$$$$$$25b3o$14bo12bo$9bo4b4o8bo$9bo5b4o10b2o$4b2o9bo2bo9bobo$4b2o9b4o
-8b3o4b2o$14b4o8b3o4bo2b4o$14bo12b3o4b2ob3o$28bobo$29b2o!
