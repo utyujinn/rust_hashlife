@@ -1,4 +1,16 @@
-# input 2 lwss, output A*B
-glider_gun_1 0 0 3 0
-glider_gun 20 22 2 0 
-eater -30 90
+#Y=0*0
+and 0 0
+
+#Y=0*1
+gg 150 150
+gg_1 270 120 1 0
+and 150 0
+
+#Y=1*0
+gg 240 150
+and 300 0
+
+#Y=1*1
+gg 390 150
+gg 450 150
+and 450 0

@@ -1,0 +1,6 @@
+#C 1 frame after the gg
+x = 44, y = 27, rule = B3/S23
+17b27bo$17b25bobo$17b15b2o6b2o12b2o$17b14bo3bo4b2o12b2o$17b3b2o8bo5bo3b2o$17b3b2o8bo3bob
+2o4bobo$17b13bo5bo7bo$17b14bo3bo$17b15b2o$17b26bo$17b27b2o$17b26b2o$17b$17b$17b$17b21b2o$17b9bobo10b2o$17b
+4bo4bo2bo8bo$17b5b2o5b2o11b2o$17b2o8bo3b2o8bobo$17b2o10b2o9bo6b2o$17b9bo2bo10bo2bo
+2bo2bo$17b9bobo11bo6b3o$17b24bobo5b3o$17b25b2o6bobo5bo$17b35bo6b2o$17b35b2o4b2o!
