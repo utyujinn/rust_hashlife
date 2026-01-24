@@ -35,6 +35,7 @@ pub struct MyApp {
   pub step_string: String,
   pub hl: Hashlife,
   pub viewport: Viewport,
+  pub save_rle: bool,
 }
 
 impl MyApp {
@@ -56,6 +57,7 @@ impl MyApp {
       step_string: "1".to_string(),
       hl: Hashlife::new(),
       viewport,
+      save_rle: false,
     }
   }
 }

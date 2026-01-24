@@ -181,9 +181,11 @@ impl eframe::App for MyApp {
       utils::save_cells(self.hl.get_generation(), self.height, self.width, &self.hl);
     }
 
-    let rle_filename = format!("rle_out/gen{:>06}.rle", self.hl.get_generation());
-    if let Err(e) = utils::save_as_rle(&self.hl, &rle_filename) {
-      eprintln!("Failed to save RLE: {}", e);
+    if self.save_rle {
+      let rle_filename = format!("rle_out/gen{:>06}.rle", self.hl.get_generation());
+      if let Err(e) = utils::save_as_rle(&self.hl, &rle_filename) {
+        eprintln!("Failed to save RLE: {}", e);
+      }
     }
 
     ctx.request_repaint();
