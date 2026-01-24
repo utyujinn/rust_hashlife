@@ -63,7 +63,7 @@ impl eframe::App for MyApp {
           let (screen_x, _) = self.viewport.world_to_screen(x, 0);
           let stroke = if x == 0 {
             Stroke::new(2.5, axis_color)
-          } else if x % 10 == 0 {
+          } else if x % 30 == 0 {
             Stroke::new(1.5, thick_color)
           } else {
             Stroke::new(0.5, thin_color)
@@ -82,7 +82,7 @@ impl eframe::App for MyApp {
           let line_y = screen_y + tile_size_f;
           let stroke = if y == 0 {
             Stroke::new(2.5, axis_color)
-          } else if y % 10 == 0 {
+          } else if y % 30 == 0 {
             Stroke::new(1.5, thick_color)
           } else {
             Stroke::new(0.5, thin_color)
