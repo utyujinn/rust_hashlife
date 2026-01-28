@@ -162,3 +162,10 @@ hashlifeライブラリを用いて広大な空間を用意できたため、任
 ## まとめ
 
 今回の課題で、時間的、空間的に高速なシミュレーションを実現できた。今後はこれを用いてより複雑な論理演算回路を実現することを目指す。
+
+## 参考文献
+- [LifeWiki](https://conwaylife.com/wiki/Main_Page)
+- [Hashlife](https://github.com/mafm/HashLife)
+- [Crate hashlife](https://docs.rs/hashlife/latest/hashlife/)
+- [Digital Logic Gates on Conway's Game of Life](https://nicholas.carlini.com/writing/2020/digital-logic-game-of-life.html)
+- [Building a computer in Conway's game of life](https://www.nicolasloizeau.com/gol-computer)
