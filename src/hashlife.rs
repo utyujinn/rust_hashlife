@@ -230,7 +230,6 @@ struct Nonants {
 pub struct Hashlife {
   cache: Cache,
   top: Option<Rc<Node>>,
-  previous: Option<Rc<Node>>,
   generation: usize,
 }
 
@@ -281,7 +280,6 @@ impl Hashlife {
     Self {
       cache: Cache::new(),
       top: None,
-      previous: None,
       generation: 0,
     }
   }
@@ -549,7 +547,6 @@ impl Hashlife {
     } else {
       return;
     };
-    self.previous = Some(Rc::clone(&top));
     let next = {
       let mut expanded = self.expand_empty_border(Rc::clone(&top));
       expanded = self.expand_empty_border(expanded);
