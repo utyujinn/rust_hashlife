@@ -29,6 +29,7 @@ cargo run
 `.life`形式のファイル(後述)を指定すると、そのファイルに記載されたように複数のrleファイルを配置することができる。
 
 - 例
+
 ```cmd
 cargo run -- life/or.life --save
 cargo run -- life/and.life
@@ -127,12 +128,14 @@ bo$2bo$3o!
 
 追加で、rleファイルの配置が用意となるよう、lifeフォーマットというものを作成した。
 
-#はコメント行、それ以外の内容は、以下のフォーマットで表される。
-```
+`#`はコメント行、それ以外の内容は、以下のフォーマットで表される。
+
+```life
 素子の名前 x座標 y座標 [回転(90度ずつ右に回転) 任意] [左右反転 任意]
 ```
 
 以下は、OR素子をグライダーとイーターを用いて作成するのに用いたlifeファイルである。
+
 ```life
 gg_1 150 120 1 0
 cell 0 0
@@ -147,13 +150,11 @@ eater 121 56 2 0
 
 hashlifeライブラリを用いて広大な空間を用意できたため、任意の回路を作成し、現実的な時間で実行できるようになった。基本素子である、AND,ORゲートをグライダーを用いて作成した。
 
-AND
+- AND
 
 <img width="1672" height="614" alt="image" src="https://github.com/user-attachments/assets/3824aa05-465d-45e1-8428-c8ddf34e1b25" />
 
-OR
+- OR
 
 <img width="706" height="407" alt="image" src="https://github.com/user-attachments/assets/aeababad-2fb7-4d99-8576-e7fccc159608" />
 <img width="709" height="409" alt="image" src="https://github.com/user-attachments/assets/9b5fcdf7-8f59-437d-af94-37f19b4223e3" />
-
-

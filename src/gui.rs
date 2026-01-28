@@ -144,7 +144,7 @@ impl eframe::App for MyApp {
           .add(egui::TextEdit::singleline(&mut self.step_string).desired_width(40.0))
           .changed()
         {
-          self.step = self.step_string.parse().unwrap_or(1).clamp(1, 1000);
+          self.step = self.step_string.parse().unwrap_or(1).clamp(1, 100000000);
         }
 
         ui.separator();

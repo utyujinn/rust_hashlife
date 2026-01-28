@@ -132,8 +132,6 @@ impl Viewport {
     let tile_y = screen_y / tile_size;
 
     // タイル座標からワールド座標を計算（tile_to_worldの逆）
-    // world_x = center_x + (tile_x - half_tiles_x) * cells_per_tile
-    // world_y = center_y + (half_tiles_y - tile_y) * cells_per_tile
     let world_x = self.center_x as f32 + (tile_x - half_tiles_x) * cells_per_tile;
     let world_y = self.center_y as f32 + (half_tiles_y - tile_y) * cells_per_tile;
 
@@ -149,8 +147,6 @@ impl Viewport {
     let half_tiles_y = (self.tiles_y() / 2) as f32;
 
     // ワールド座標からタイル座標を計算（tile_to_worldの逆）
-    // tile_x = (world_x - center_x) / cells_per_tile + half_tiles_x
-    // tile_y = half_tiles_y - (world_y - center_y) / cells_per_tile
     let tile_x = (world_x as f32 - self.center_x as f32) / cells_per_tile + half_tiles_x;
     let tile_y = half_tiles_y - (world_y as f32 - self.center_y as f32) / cells_per_tile;
 
@@ -345,38 +341,6 @@ impl Hashlife {
       c_: self.join(g.nwse, g.nesw, g.swne, g.senw),
     }
   }
-
-  //9個のノードを表したノナントを受け取って、そのノードを返す。
-  // ex.2x2(level1)のノードを9個含んだ6x6の領域を表したNonantを受け取る
-  // それらの内側4x4の部分で構成されたノードを返す。
-  /*
-  fn join_nonants(&mut self, nodes: Nonants) -> Rc<Node> {
-    let nw_res = self.join(
-      Rc::clone(&nodes.nw.get_children().se),
-      Rc::clone(&nodes.n_.get_children().sw),
-      Rc::clone(&nodes.w_.get_children().ne),
-      Rc::clone(&nodes.c_.get_children().nw),
-    );
-    let ne_res = self.join(
-      Rc::clone(&nodes.n_.get_children().se),
-      Rc::clone(&nodes.ne.get_children().sw),
-      Rc::clone(&nodes.c_.get_children().ne),
-      Rc::clone(&nodes.e_.get_children().nw),
-    );
-    let sw_res = self.join(
-      Rc::clone(&nodes.w_.get_children().se),
-      Rc::clone(&nodes.c_.get_children().sw),
-      Rc::clone(&nodes.sw.get_children().ne),
-      Rc::clone(&nodes.s_.get_children().nw),
-    );
-    let se_res = self.join(
-      Rc::clone(&nodes.c_.get_children().se),
-      Rc::clone(&nodes.e_.get_children().sw),
-      Rc::clone(&nodes.s_.get_children().ne),
-      Rc::clone(&nodes.se.get_children().nw),
-    );
-    self.join(nw_res, ne_res, sw_res, se_res)
-  }*/
 
   //引数k: 2^k世代進める。
   //ノードを一つ受け取って、ステップを進める。一つレベルの低い中心部分ノードを返す。一回の再帰で2ステップ進めることで、2^kステップを進めるようになっている。
