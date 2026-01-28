@@ -132,24 +132,15 @@ bo$2bo$3o!
 素子の名前 x座標 y座標 [回転(90度ずつ右に回転) 任意] [左右反転 任意]
 ```
 
-以下は、OR素子を四つ並べ、それらをテストするようにしたlifeファイルである。
+以下は、OR素子をグライダーとイーターを用いて作成するのに用いたlifeファイルである。
 ```life
-#Y=0+0
-or 0 0
-
-#Y=0+1
-gg 210 150
-or 180 0
-
-#Y=1+0
-gg 330 150
-gg 390 150
-or 360 0
-
-#Y=1+1
-gg 510 150
-gg 570 150
-or 540 0
+gg_1 150 120 1 0
+cell 0 0
+gg 0 60
+glider_1 135 88 1 0
+glider_1 120 73 1 0
+glider_1 105 58 1 0
+eater 121 56 2 0
 ```
 
 ### 基本素子AND、ORの実装
@@ -157,9 +148,11 @@ or 540 0
 hashlifeライブラリを用いて広大な空間を用意できたため、任意の回路を作成し、現実的な時間で実行できるようになった。基本素子である、AND,ORゲートをグライダーを用いて作成した。
 
 AND
+
 <img width="1672" height="614" alt="image" src="https://github.com/user-attachments/assets/3824aa05-465d-45e1-8428-c8ddf34e1b25" />
 
 OR
+
 <img width="706" height="407" alt="image" src="https://github.com/user-attachments/assets/aeababad-2fb7-4d99-8576-e7fccc159608" />
 <img width="709" height="409" alt="image" src="https://github.com/user-attachments/assets/9b5fcdf7-8f59-437d-af94-37f19b4223e3" />
 
