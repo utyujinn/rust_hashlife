@@ -1,6 +1,38 @@
 # lifegame
 
-hashlife
+## 環境構築
+
+```cmd
+lefthook install
+```
+
+### コンパイル
+
+- Debian
+
+```cmd
+sudo apt-get install libxkbcommon-x11-0 xkb-data mesa-utils libegl1
+sudo apt-get install libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev
+cargo run
+```
+
+- nixos
+
+```cmd
+nix-shell
+cargo run
+```
+
+- 引数
+
+`--save`をつけると、毎世代、セルの状態を保存する。
+`.life`形式のファイル(後述)を指定すると、そのファイルに記載されたように複数のrleファイルを配置することができる。
+
+- 例
+```cmd
+cargo run -- life/or.life --save
+cargo run -- life/and.life
+```
 
 ## 追加した機能
 
@@ -93,6 +125,33 @@ bo$2bo$3o!
 
 <img width="56" height="54" alt="image" src="https://github.com/user-attachments/assets/3bafbd04-7c9d-4c05-9d58-17cb8119c53a" />
 
+追加で、rleファイルの配置が用意となるよう、lifeフォーマットというものを作成した。
+
+#はコメント行、それ以外の内容は、以下のフォーマットで表される。
+```
+素子の名前 x座標 y座標 [回転(90度ずつ右に回転) 任意] [左右反転 任意]
+```
+
+以下は、OR素子を四つ並べ、それらをテストするようにしたlifeファイルである。
+```life
+#Y=0+0
+or 0 0
+
+#Y=0+1
+gg 210 150
+or 180 0
+
+#Y=1+0
+gg 330 150
+gg 390 150
+or 360 0
+
+#Y=1+1
+gg 510 150
+gg 570 150
+or 540 0
+```
+
 ### 基本素子AND、ORの実装
 
 hashlifeライブラリを用いて広大な空間を用意できたため、任意の回路を作成し、現実的な時間で実行できるようになった。基本素子である、AND,ORゲートをグライダーを用いて作成した。
@@ -105,25 +164,3 @@ OR
 <img width="709" height="409" alt="image" src="https://github.com/user-attachments/assets/9b5fcdf7-8f59-437d-af94-37f19b4223e3" />
 
 
-## 環境構築
-
-```cmd
-lefthook install
-```
-
-### コンパイル
-
-- Debian
-
-```cmd
-sudo apt-get install libxkbcommon-x11-0 xkb-data mesa-utils libegl1
-sudo apt-get install libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev
-cargo run
-```
-
-- nixos
-
-```cmd
-nix-shell
-cargo run
-```
